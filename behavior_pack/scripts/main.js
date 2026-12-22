@@ -14,6 +14,7 @@ import {
 import {
   enforceUndroppableModItems,
   giveStarterKit,
+  reconcileZeusOwnershipOnJoin,
   resetPlayerState
 } from "./playerState.js";
 import {
@@ -125,6 +126,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
   const player = event.player;
   system.runTimeout(() => {
     if (player.isValid) {
+      reconcileZeusOwnershipOnJoin(player);
       giveStarterKit(player, false);
     }
   }, 20);
@@ -160,9 +162,13 @@ system.runInterval(() => {
 
   for (const player of world.getAllPlayers()) {
     if (!player.isValid) continue;
-    applyPassiveBlessings(player);
-    if (shouldEnforceLocks) {
-      enforceUndroppableModItems(player);
+    try {
+      applyPassiveBlessings(player);
+      if (shouldEnforceLocks) {
+        enforceUndroppableModItems(player);
+      }
+    } catch {
+      // Ignore transient player state errors during join/leave.
     }
 
     try {

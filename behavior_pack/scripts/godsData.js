@@ -1,5 +1,11 @@
 export const GOD_IDS = ["zeus", "poseidon", "hades"];
 
+export const GOD_ROLL_WEIGHTS = {
+  zeus: 10,
+  poseidon: 45,
+  hades: 45
+};
+
 export const RARE_CHANCE = 0.70;
 export const FULL_CHANCE = 0.30;
 export const MASTERY_CASTS_FOR_ASCENSION = 5;
@@ -12,6 +18,7 @@ export const GODS = {
     id: "zeus",
     name: "Zeus",
     title: "King of Olympus",
+    uniquePerWorld: true,
     color: "\u00a7e",
     accentColor: "\u00a7b",
     entityId: "greek_gods:zeus",

@@ -11,6 +11,7 @@ import {
   ascendPlayerToFull,
   getPlayerState,
   getUnlockedAbilities,
+  getZeusOwner,
   giveStarterKit,
   isCreative,
   rollBlessing,
@@ -52,22 +53,42 @@ export function performRollAndAnnounce(player) {
   const unlocked = getUnlockedAbilities(state).map((a) => a.name).join(", ");
   const trialAbility = getTrialAbility(state.godId);
 
-  safePlaySound(player.dimension, "random.levelup", player.location, {
-    volume: 1.0,
-    pitch: state.tier === "full" ? 1.25 : 1.0
-  });
+  if (state.godId === "zeus") {
+    safePlaySound(player.dimension, "ambient.weather.thunder", player.location, {
+      volume: 1.0,
+      pitch: 1.05
+    });
+    safePlaySound(player.dimension, "random.levelup", player.location, {
+      volume: 1.0,
+      pitch: 1.35
+    });
+    safeSpawnParticle(player.dimension, "minecraft:electric_spark_particle", {
+      x: player.location.x,
+      y: player.location.y + 1.4,
+      z: player.location.z
+    });
+  } else {
+    safePlaySound(player.dimension, "random.levelup", player.location, {
+      volume: 1.0,
+      pitch: state.tier === "full" ? 1.25 : 1.0
+    });
+  }
   safeSpawnParticle(player.dimension, "minecraft:totem_particle", {
     x: player.location.x,
     y: player.location.y + 1.2,
     z: player.location.z
   });
 
+  const rareBanner = state.godId === "zeus"
+    ? "\u00a7e\u00a7l[RARE 10% — UNIQUE]\u00a7r "
+    : "";
+
   player.sendMessage(
-    `\u00a76[Olympus]\u00a7r Fate chose ${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}]!\n` +
+    `\u00a76[Olympus]\u00a7r ${rareBanner}Fate chose ${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}]!\n` +
     `\u00a77Move items added:\u00a7r \u00a7f${unlocked}\u00a7r\n` +
     `\u00a77Trial-Locked:\u00a7r \u00a7d${trialAbility.name}\u00a7r (Speak with ${god.name} to unlock)`
   );
-  player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}] \u00a77- Move items granted!`);
+  player.onScreenDisplay.setActionBar(`${rareBanner}${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}] \u00a77- Move items granted!`);
   return state;
 }
 
@@ -77,18 +98,67 @@ export function openCreativeChooserMenu(player) {
     return;
   }
 
+  const zeusOwner = getZeusOwner();
   const form = new ActionFormData()
     .title("\u00a7l\u00a7e[Creative] Choose God")
-    .body("Pick which of the Big Three gods you want to wield:");
+    .body("Pick which of the Big Three gods you want to wield.\n\u00a77Only one player can hold Zeus at a time.");
 
   for (const id of GOD_IDS) {
     const god = GODS[id];
-    form.button(`${god.color}${god.name}\n\u00a78${god.title}`);
+    let sub = god.title;
+    if (id === "zeus") {
+      if (zeusOwner && zeusOwner.id === player.id) {
+        sub = "Held by YOU (1 per world)";
+      } else if (zeusOwner) {
+        sub = `Held by ${zeusOwner.name}`;
+      } else {
+        sub = "King of Olympus (1 per world, Available)";
+      }
+    }
+    form.button(`${god.color}${god.name}\n\u00a78${sub}`);
   }
 
   showSafe(form, player, (index) => {
     const godId = GOD_IDS[index];
     if (godId) openCreativeTierMenu(player, godId);
+  });
+}
+
+function announceCreativeGrant(player, godId, state, mode) {
+  const god = GODS[godId];
+  const unlocked = getUnlockedAbilities(state).map((a) => a.name).join(", ");
+  const modeLabel = mode === "mastered"
+    ? "\u00a7dFULL + TRIAL MASTERED\u00a7r"
+    : tierBadge(state.tier);
+
+  safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.3 });
+  safeSpawnParticle(player.dimension, "minecraft:totem_particle", {
+    x: player.location.x,
+    y: player.location.y + 1.2,
+    z: player.location.z
+  });
+  player.sendMessage(
+    `\u00a76[Creative]\u00a7r Granted ${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]!\n` +
+    `\u00a77Move items added:\u00a7r \u00a7f${unlocked}\u00a7r`
+  );
+  player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]`);
+}
+
+function openZeusTransferConfirm(player, owner, mode) {
+  const form = new ActionFormData()
+    .title("\u00a7l\u00a7eZeus Already Claimed")
+    .body(
+      `Only \u00a7l1 player\u00a7r can hold \u00a7eZeus\u00a7r in this world.\n\n` +
+      `Current holder: \u00a7f${owner.name}\u00a7r\n\n` +
+      `Transfer Zeus to you? (This removes Zeus from ${owner.name}.)`
+    )
+    .button(`\u00a7eTransfer Zeus from ${owner.name}`)
+    .button("Cancel");
+
+  showSafe(form, player, (index) => {
+    if (index !== 0) return;
+    const result = setGodAndTier(player, "zeus", mode, true);
+    announceCreativeGrant(player, "zeus", result.state, mode);
   });
 }
 
@@ -111,23 +181,12 @@ function openCreativeTierMenu(player, godId) {
   showSafe(form, player, (index) => {
     const chosen = options[index];
     if (!chosen) return;
-    const state = setGodAndTier(player, godId, chosen.mode);
-    const unlocked = getUnlockedAbilities(state).map((a) => a.name).join(", ");
-    const modeLabel = chosen.mode === "mastered"
-      ? "\u00a7dFULL + TRIAL MASTERED\u00a7r"
-      : tierBadge(state.tier);
-
-    safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.3 });
-    safeSpawnParticle(player.dimension, "minecraft:totem_particle", {
-      x: player.location.x,
-      y: player.location.y + 1.2,
-      z: player.location.z
-    });
-    player.sendMessage(
-      `\u00a76[Creative]\u00a7r Granted ${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]!\n` +
-      `\u00a77Move items added:\u00a7r \u00a7f${unlocked}\u00a7r`
-    );
-    player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]`);
+    const result = setGodAndTier(player, godId, chosen.mode, false);
+    if (result.blockedBy) {
+      openZeusTransferConfirm(player, result.blockedBy, chosen.mode);
+      return;
+    }
+    announceCreativeGrant(player, godId, result.state, chosen.mode);
   });
 }
 
@@ -173,18 +232,26 @@ export function openCreativeXpMenu(player) {
 export function openOracleMenu(player) {
   const state = getPlayerState(player);
   const creative = isCreative(player);
+  const zeusOwner = getZeusOwner();
+  const zeusStatusLine = !zeusOwner
+    ? "\u00a7eZeus Throne:\u00a7r \u00a7aAvailable (10% rare roll)\u00a7r"
+    : zeusOwner.id === player.id
+      ? "\u00a7eZeus Throne:\u00a7r \u00a7eHeld by YOU!\u00a7r"
+      : `\u00a7eZeus Throne:\u00a7r \u00a7cClaimed by ${zeusOwner.name} (Locked)\u00a7r`;
+  const oddsLine = "\u00a77Roll Odds:\u00a7r \u00a7eZeus 10% [Rarest, 1/world]\u00a7r | \u00a73Poseidon 45%\u00a7r | \u00a75Hades 45%\u00a7r";
+
   const form = new ActionFormData().title("\u00a7l\u00a76Oracle of Olympus");
 
   let body = "";
   if (!state.godId) {
     body =
       "The Fates await.\n\n" +
-      "Roll to claim a random blessing from the Big Three: \u00a7eZeus\u00a7r, \u00a73Poseidon\u00a7r, or \u00a75Hades\u00a7r.\n\n" +
+      `${oddsLine}\n${zeusStatusLine}\n\n` +
       "\u00a7bRare Blessing (70%):\u00a7r 2 base move items (ascend later!)\n" +
       "\u00a76Full Blessing (30%):\u00a7r 3 move items immediately\n" +
       "\u00a7dTier 4 Signature:\u00a7r Complete your God's trial!";
     if (creative) {
-      body += "\n\n\u00a7eCreative Mode:\u00a7r Choose any god and tier directly below!";
+      body += "\n\n\u00a7eCreative Mode:\u00a7r Choose any god, tier & XP level directly below!";
     }
   } else {
     const god = GODS[state.godId];
@@ -200,7 +267,8 @@ export function openOracleMenu(player) {
       `Current God: ${god.color}\u00a7l${god.name}\u00a7r — ${god.title}\n` +
       `Tier: ${tierBadge(state.tier)} | Move Items: \u00a7f${unlockedCount}/4\u00a7r\n` +
       `Mastery Casts: \u00a7f${state.casts}/${MASTERY_CASTS_FOR_ASCENSION}\u00a7r\n` +
-      `Trial (${trialAbility.name}): ${trialText}\n\n` +
+      `Trial (${trialAbility.name}): ${trialText}\n` +
+      `${zeusStatusLine}\n${oddsLine}\n\n` +
       `\u00a77Passive:\u00a7r ${god.passiveLabel}`;
   }
 

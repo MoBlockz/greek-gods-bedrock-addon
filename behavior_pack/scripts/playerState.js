@@ -1,10 +1,11 @@
-import { GameMode, ItemLockMode, ItemStack, system } from "@minecraft/server";
+import { GameMode, ItemLockMode, ItemStack, system, world } from "@minecraft/server";
 import {
   ABILITIES,
   ALL_MOVE_ITEM_IDS,
   FULL_CHANCE,
   GODS,
   GOD_IDS,
+  GOD_ROLL_WEIGHTS,
   ORACLE_ITEM_ID,
   getAbilitiesByTier,
   getGodAbilities,
@@ -12,6 +13,7 @@ import {
 } from "./godsData.js";
 
 const STATE_PROPERTY_KEY = "greek_gods:state";
+const ZEUS_OWNER_KEY = "greek_gods:zeus_owner";
 
 // Map<playerId, Map<abilityId, readyAtTick>>
 const cooldownsByPlayer = new Map();
@@ -219,9 +221,104 @@ export function syncMoveItems(player, state) {
   return changed;
 }
 
+export function getZeusOwner() {
+  try {
+    const raw = world.getDynamicProperty(ZEUS_OWNER_KEY);
+    if (typeof raw === "string" && raw.length > 0) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.id === "string") {
+        return { id: parsed.id, name: String(parsed.name ?? "Unknown") };
+      }
+    }
+  } catch {
+    // Fallback to scanning active players below.
+  }
+
+  // Fallback scan in case an existing world already has a Zeus player.
+  try {
+    for (const p of world.getAllPlayers()) {
+      if (!p.isValid) continue;
+      const st = getPlayerState(p);
+      if (st.godId === "zeus") {
+        setZeusOwner(p);
+        return { id: p.id, name: p.name };
+      }
+    }
+  } catch {
+    // Ignore transient errors.
+  }
+  return null;
+}
+
+export function setZeusOwner(player) {
+  try {
+    if (!player) {
+      world.setDynamicProperty(ZEUS_OWNER_KEY, undefined);
+    } else {
+      world.setDynamicProperty(
+        ZEUS_OWNER_KEY,
+        JSON.stringify({ id: player.id, name: player.name })
+      );
+    }
+  } catch {
+    // Ignore transient persistence failures.
+  }
+}
+
+export function clearZeusOwnerIfMatch(playerId) {
+  const owner = getZeusOwner();
+  if (owner && owner.id === playerId) {
+    setZeusOwner(null);
+    return true;
+  }
+  return false;
+}
+
+export function reconcileZeusOwnershipOnJoin(player) {
+  const state = getPlayerState(player);
+  if (state.godId !== "zeus") return;
+
+  const owner = getZeusOwner();
+  if (!owner) {
+    setZeusOwner(player);
+    return;
+  }
+  if (owner.id !== player.id) {
+    const next = {
+      ...defaultState(),
+      starterGiven: state.starterGiven
+    };
+    savePlayerState(player, next);
+    clearPlayerCooldowns(player.id);
+    syncMoveItems(player, next);
+    player.sendMessage(
+      `\u00a76[Olympus]\u00a7r Only one champion may hold \u00a7eZeus\u00a7r. Zeus is currently held by \u00a7f${owner.name}\u00a7r, so your blessing was cleared. Use the Oracle to roll again!`
+    );
+  }
+}
+
+function pickWeightedGodId(excludeZeus) {
+  const entries = GOD_IDS
+    .filter((id) => !(excludeZeus && id === "zeus"))
+    .map((id) => ({ id, weight: Math.max(0, Number(GOD_ROLL_WEIGHTS[id] ?? 0)) }));
+
+  const totalWeight = entries.reduce((sum, e) => sum + e.weight, 0);
+  if (totalWeight <= 0) return "poseidon";
+
+  let roll = Math.random() * totalWeight;
+  for (const entry of entries) {
+    roll -= entry.weight;
+    if (roll <= 0) return entry.id;
+  }
+  return entries[entries.length - 1].id;
+}
+
 export function rollBlessing(player) {
   const previous = getPlayerState(player);
-  const godId = GOD_IDS[Math.floor(Math.random() * GOD_IDS.length)];
+  const owner = getZeusOwner();
+  const zeusLockedByOther = Boolean(owner && owner.id !== player.id);
+
+  const godId = pickWeightedGodId(zeusLockedByOther);
   const tier = Math.random() < FULL_CHANCE ? "full" : "rare";
 
   const baseIds = getAbilitiesByTier(godId, "base").map((a) => a.id);
@@ -241,12 +338,70 @@ export function rollBlessing(player) {
   savePlayerState(player, nextState);
   clearPlayerCooldowns(player.id);
   syncMoveItems(player, nextState);
+
+  if (godId === "zeus") {
+    const wasOwner = owner && owner.id === player.id;
+    setZeusOwner(player);
+    if (!wasOwner) {
+      try {
+        world.sendMessage(`\u00a7e\u00a7l[OLYMPUS]\u00a7r \u00a7f${player.name}\u00a7r pulled the \u00a7eRAREST\u00a7r blessing: \u00a7e\u00a7lZeus\u00a7r! (No one else can claim Zeus.)`);
+      } catch {
+        // Ignore broadcast errors.
+      }
+    }
+  } else if (owner && owner.id === player.id) {
+    clearZeusOwnerIfMatch(player.id);
+    try {
+      world.sendMessage(`\u00a76[Olympus]\u00a7r \u00a7f${player.name}\u00a7r relinquished \u00a7eZeus\u00a7r — the King of Olympus is now unclaimed!`);
+    } catch {
+      // Ignore broadcast errors.
+    }
+  }
+
   return nextState;
 }
 
-export function setGodAndTier(player, godId, mode) {
+export function setGodAndTier(player, godId, mode, forceTransfer = false) {
   const previous = getPlayerState(player);
-  if (!GODS[godId]) return previous;
+  if (!GODS[godId]) return { state: previous, blockedBy: null };
+
+  if (godId === "zeus") {
+    const owner = getZeusOwner();
+    if (owner && owner.id !== player.id) {
+      if (!forceTransfer) {
+        return { state: previous, blockedBy: owner };
+      }
+
+      // Clear previous online owner's Zeus state cleanly.
+      try {
+        const prevPlayer = world.getAllPlayers().find((p) => p.isValid && p.id === owner.id);
+        if (prevPlayer) {
+          const prevSt = getPlayerState(prevPlayer);
+          const cleared = {
+            ...defaultState(),
+            starterGiven: prevSt.starterGiven
+          };
+          savePlayerState(prevPlayer, cleared);
+          clearPlayerCooldowns(prevPlayer.id);
+          syncMoveItems(prevPlayer, cleared);
+          prevPlayer.sendMessage(
+            `\u00a76[Olympus]\u00a7r \u00a7eZeus\u00a7r was transferred to \u00a7f${player.name}\u00a7r. Use the Oracle to roll again!`
+          );
+        }
+      } catch {
+        // Ignore if previous player just disconnected.
+      }
+    }
+    setZeusOwner(player);
+  } else if (previous.godId === "zeus") {
+    if (clearZeusOwnerIfMatch(player.id)) {
+      try {
+        world.sendMessage(`\u00a76[Olympus]\u00a7r \u00a7f${player.name}\u00a7r relinquished \u00a7eZeus\u00a7r — the King of Olympus is now unclaimed!`);
+      } catch {
+        // Ignore broadcast errors.
+      }
+    }
+  }
 
   const baseIds = getAbilitiesByTier(godId, "base").map((a) => a.id);
   const fullIds = mode === "full" || mode === "mastered"
@@ -270,11 +425,12 @@ export function setGodAndTier(player, godId, mode) {
   savePlayerState(player, nextState);
   clearPlayerCooldowns(player.id);
   syncMoveItems(player, nextState);
-  return nextState;
+  return { state: nextState, blockedBy: null };
 }
 
 export function resetPlayerState(player) {
   const previous = getPlayerState(player);
+  const wasZeus = previous.godId === "zeus";
   const next = {
     ...defaultState(),
     starterGiven: previous.starterGiven
@@ -282,6 +438,13 @@ export function resetPlayerState(player) {
   savePlayerState(player, next);
   clearPlayerCooldowns(player.id);
   syncMoveItems(player, next);
+  if (wasZeus && clearZeusOwnerIfMatch(player.id)) {
+    try {
+      world.sendMessage(`\u00a76[Olympus]\u00a7r \u00a7f${player.name}\u00a7r relinquished \u00a7eZeus\u00a7r — the King of Olympus is now unclaimed!`);
+    } catch {
+      // Ignore broadcast errors.
+    }
+  }
   return next;
 }
 

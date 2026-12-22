@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$Version = "1.3.0"
+$Version = "1.4.0"
 $Root = Split-Path -Parent $PSScriptRoot
 $BpDir = Join-Path $Root "behavior_pack"
 $RpDir = Join-Path $Root "resource_pack"
