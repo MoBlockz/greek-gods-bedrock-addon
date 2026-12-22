@@ -49,7 +49,7 @@ A Minecraft Bedrock Edition add-on (targeting **1.21.90 – 1.26.71+**, stable `
 
 ## Installation
 1. **iPad Download Page**: https://ty-robb.github.io/greek-gods-bedrock-addon/
-2. **Standalone `.mcpack` files**: Import both `dist/GreekGodsBigThree_v1.1.0_BP.mcpack` and `dist/GreekGodsBigThree_v1.1.0_RP.mcpack`, then enable both on your world.
-3. **Combined `.mcaddon`**: Double-click/tap `dist/GreekGodsBigThree_v1.1.0.mcaddon` to import both packs in one step.
+2. **Standalone `.mcpack` files**: Import both `dist/greek_gods_mod.2_BP.mcpack` and `dist/greek_gods_mod.2_RP.mcpack`, then enable both on your world.
+3. **Combined `.mcaddon`**: Double-click/tap `dist/greek_gods_mod.2.mcaddon` to import both packs in one step.
 4. **Dev folder sync (Windows)**: Run `powershell -ExecutionPolicy Bypass -File .\scripts\install-to-bedrock.ps1`
 5. **Rebuild & validate**: Run `powershell -ExecutionPolicy Bypass -File .\scripts\build-mcaddon.ps1`

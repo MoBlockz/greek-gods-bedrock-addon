@@ -9,9 +9,9 @@ $BpDir = Join-Path $Root "behavior_pack"
 $RpDir = Join-Path $Root "resource_pack"
 $DistDir = Join-Path $Root "dist"
 
-$OutFile = Join-Path $DistDir "GreekGodsBigThree_v$Version.mcaddon"
-$OutBpMcpack = Join-Path $DistDir "GreekGodsBigThree_v${Version}_BP.mcpack"
-$OutRpMcpack = Join-Path $DistDir "GreekGodsBigThree_v${Version}_RP.mcpack"
+$OutFile = Join-Path $DistDir "greek_gods_mod.2.mcaddon"
+$OutBpMcpack = Join-Path $DistDir "greek_gods_mod.2_BP.mcpack"
+$OutRpMcpack = Join-Path $DistDir "greek_gods_mod.2_RP.mcpack"
 
 Write-Output "=== Step 1: Generating pixel-art assets ==="
 & (Join-Path $PSScriptRoot "generate-assets.ps1")
