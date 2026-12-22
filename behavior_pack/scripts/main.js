@@ -32,6 +32,12 @@ import {
   summonGodAtPlayer
 } from "./ui.js";
 import { handleGodHurtRetaliation, startNpcBrain } from "./npcBrain.js";
+import {
+  rebuildOlympusHere,
+  returnFromOlympus,
+  tickOlympusAtmosphere,
+  travelToOlympus
+} from "./olympus.js";
 
 const lastInteractTick = new Map();
 
@@ -119,6 +125,18 @@ system.beforeEvents.startup.subscribe((initEvent) => {
     resetPlayerState(player);
     player.sendMessage("\u00a76[Olympus]\u00a7r Your divine blessing and move items have been cleared. Use the Oracle to roll again.");
   });
+
+  registerPlayerCommand("greek:olympus", "Summons Mount Olympus in the clouds and teleports you there.", (player) => {
+    travelToOlympus(player);
+  });
+
+  registerPlayerCommand("greek:return", "Returns you from Mount Olympus back to your previous location.", (player) => {
+    returnFromOlympus(player);
+  });
+
+  registerPlayerCommand("greek:olympus_rebuild", "Rebuilds Mount Olympus above your current location (Creative mode only).", (player) => {
+    rebuildOlympusHere(player);
+  });
 });
 
 world.afterEvents.playerSpawn.subscribe((event) => {
@@ -164,6 +182,7 @@ system.runInterval(() => {
     if (!player.isValid) continue;
     try {
       applyPassiveBlessings(player);
+      tickOlympusAtmosphere(player);
       if (shouldEnforceLocks) {
         enforceUndroppableModItems(player);
       }

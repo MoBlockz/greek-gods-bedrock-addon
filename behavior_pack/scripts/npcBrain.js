@@ -6,6 +6,7 @@ import {
   safeSpawnParticle,
   tickExpiredShades
 } from "./powers.js";
+import { keepOlympusResidentOnThrone } from "./olympus.js";
 
 const NPC_CAST_COOLDOWN_TICKS = 100; // 5s
 const npcLastCast = new Map();
@@ -51,6 +52,12 @@ export function startNpcBrain() {
           // Keep divine name tag and subtle aura active.
           if (godEntity.nameTag !== godData.displayTag) {
             godEntity.nameTag = godData.displayTag;
+          }
+
+          try {
+            keepOlympusResidentOnThrone(godEntity, godId);
+          } catch {
+            // Ignore resident leash errors.
           }
 
           safeSpawnParticle(dim, ambientParticleForGod(godId), {

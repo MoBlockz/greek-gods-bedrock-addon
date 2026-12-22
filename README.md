@@ -1,15 +1,19 @@
-# Greek Gods: The Big Three (Minecraft Bedrock Add-on — v1.4.0)
+# Greek Gods: The Big Three (Minecraft Bedrock Add-on — v1.5.0)
 
-A Minecraft Bedrock Edition add-on (targeting **1.21.90 – 1.26.71+**, stable `@minecraft/server` `2.0.0` & `@minecraft/server-ui` `2.0.0` — **no experimental toggles required**) adding **Zeus**, **Poseidon**, and **Hades** as live power-casting God NPCs, a weighted blessing & trial-unlock progression system, Creative God/Tier & XP pickers, and **12 undroppable custom move items**.
+A Minecraft Bedrock Edition add-on (targeting **1.21.90 – 1.26.71+**, stable `@minecraft/server` `2.0.0` & `@minecraft/server-ui` `2.0.0` — **no experimental toggles required**) adding **Zeus**, **Poseidon**, and **Hades** as live power-casting God NPCs, a floating **Mount Olympus** sanctuary in the clouds, a weighted blessing & trial-unlock progression system, Creative God/Tier & XP pickers, and **12 undroppable custom move items**.
 
-## What's New in v1.4.0
-- **Unique & Rarest Zeus**:
-  - **Only 1 player** in the world can hold **Zeus** at a time (persisted via world dynamic property and reconciled on join).
-  - Weighted Oracle roll odds: **Zeus 10% (rarest)**, **Poseidon 45%**, **Hades 45%** (when Zeus is already held by another player, Zeus is locked out and rolls split **50% Poseidon / 50% Hades**).
-  - World broadcasts announce when someone claims or relinquishes Zeus; Creative mode displays who holds Zeus and shows a confirmation prompt before transferring Zeus away from another player.
-- **Cleaner Multiplayer Manifests & Loop Guards**: Removed `"product_type": "addon"` from both manifests and guarded periodic passive/lock loops against transient join/leave errors.
+## What's New in v1.5.0
+- **Mount Olympus Sky Sanctuary (Y=200)**:
+  - Builds lag-free above the clouds via `system.runJob` + `BlockVolume` / `fillBlocks` with a sculpted cloud island, grand quartz/gold acropolis, fluted colonnade, south golden archway with braziers, four laurel groves, and an open sky-oculus beacon beam.
+  - **Three Dedicated Sanctuaries with Resident God NPCs**:
+    - **North — Zeus's Sky Dais**: Elevated gold & quartz dais with lightning rods and braziers.
+    - **West — Poseidon's Tidal Sanctuary**: Sunken prismarine pool with glowing sea lantern floor and aqua throne.
+    - **East — Hades's Underworld Alcove**: Blackstone, obsidian & crying obsidian dais with soul campfires and soul lanterns.
+    - Resident gods stay tethered near their thrones so they never wander off the clouds.
+  - **Travel, Return & Safe Sky-Diving**: Summon or visit Olympus and return to Earth from the **Oracle menu** or `/greek:olympus` & `/greek:return`. Jumping off the clouds grants automatic **Slow Falling**, and Creative players can relocate/rebuild Olympus via `/greek:olympus_rebuild` or the Oracle menu.
 
-## Highlights from v1.1.0–v1.3.0
+## Highlights from v1.1.0–v1.4.0
+- **Unique & Rarest Zeus (v1.4.0)**: Only 1 player per world can hold Zeus (`10%` roll vs `45%` Poseidon / `45%` Hades; `50/50` when claimed), with Creative transfer confirmation and clean multiplayer manifests.
 - **Reference-Based Big Three Skins (v1.3.0)**: Custom 64×64 skins with 3D overlays for Zeus, Poseidon, and Hades.
 - **Undroppable Mod Items (v1.2.0)**: Oracle of Olympus + all 12 move items locked with `ItemLockMode.inventory` and `keepOnDeath = true`.
 - **Lethal Tempest Wrath Storm (v1.2.0)**: 5 storm waves over ~4.5s (20-block radius) that kill any other player or non-protected entity while keeping the caster immune (**Resistance V + Fire Resistance**).
@@ -24,6 +28,9 @@ A Minecraft Bedrock Edition add-on (targeting **1.21.90 – 1.26.71+**, stable `
 - `/greek:roll` — Roll a weighted Big Three blessing
 - `/greek:summon` — Summon a random Big Three God NPC nearby
 - `/greek:reset` — Clear your current blessing and move items
+- `/greek:olympus` — Summon Mount Olympus in the clouds and teleport there
+- `/greek:return` — Return from Mount Olympus to your previous location
+- `/greek:olympus_rebuild` — Rebuild Mount Olympus above your current location (Creative mode only)
 
 ## Installation
 1. **iPad Download Page**: https://ty-robb.github.io/greek-gods-bedrock-addon/

@@ -28,6 +28,13 @@ import {
   safeSpawnParticle,
   spawnSafeLightning
 } from "./powers.js";
+import {
+  getOlympusLocation,
+  isPlayerAtOlympus,
+  rebuildOlympusHere,
+  returnFromOlympus,
+  travelToOlympus
+} from "./olympus.js";
 
 const activeTrialPlayers = new Set();
 
@@ -232,6 +239,13 @@ export function openCreativeXpMenu(player) {
 export function openOracleMenu(player) {
   const state = getPlayerState(player);
   const creative = isCreative(player);
+  const olympusLoc = getOlympusLocation();
+  const atOlympus = isPlayerAtOlympus(player);
+  const olympusStatusLine = atOlympus
+    ? "\u00a76Mount Olympus:\u00a7r You stand in the sanctuary of the Big Three!"
+    : olympusLoc
+      ? `\u00a76Mount Olympus:\u00a7r Risen in the sky (${olympusLoc.x}, ${olympusLoc.y}, ${olympusLoc.z})`
+      : "\u00a76Mount Olympus:\u00a7r Ready to summon above the clouds!";
   const zeusOwner = getZeusOwner();
   const zeusStatusLine = !zeusOwner
     ? "\u00a7eZeus Throne:\u00a7r \u00a7aAvailable (10% rare roll)\u00a7r"
@@ -246,7 +260,7 @@ export function openOracleMenu(player) {
   if (!state.godId) {
     body =
       "The Fates await.\n\n" +
-      `${oddsLine}\n${zeusStatusLine}\n\n` +
+      `${oddsLine}\n${zeusStatusLine}\n${olympusStatusLine}\n\n` +
       "\u00a7bRare Blessing (70%):\u00a7r 2 base move items (ascend later!)\n" +
       "\u00a76Full Blessing (30%):\u00a7r 3 move items immediately\n" +
       "\u00a7dTier 4 Signature:\u00a7r Complete your God's trial!";
@@ -268,7 +282,7 @@ export function openOracleMenu(player) {
       `Tier: ${tierBadge(state.tier)} | Move Items: \u00a7f${unlockedCount}/4\u00a7r\n` +
       `Mastery Casts: \u00a7f${state.casts}/${MASTERY_CASTS_FOR_ASCENSION}\u00a7r\n` +
       `Trial (${trialAbility.name}): ${trialText}\n` +
-      `${zeusStatusLine}\n${oddsLine}\n\n` +
+      `${zeusStatusLine}\n${olympusStatusLine}\n${oddsLine}\n\n` +
       `\u00a77Passive:\u00a7r ${god.passiveLabel}`;
   }
 
@@ -287,6 +301,23 @@ export function openOracleMenu(player) {
   actions.push(() => {
     performRollAndAnnounce(player);
   });
+
+  if (atOlympus) {
+    form.button("\u00a7bReturn from Mount Olympus\n\u00a78Teleport back to Earth");
+    actions.push(() => returnFromOlympus(player));
+  } else {
+    form.button(
+      olympusLoc
+        ? "\u00a76Travel to Mount Olympus\n\u00a78Visit Zeus, Poseidon & Hades"
+        : "\u00a76Summon & Visit Mount Olympus\n\u00a78Build the sky sanctuary in the clouds"
+    );
+    actions.push(() => travelToOlympus(player));
+  }
+
+  if (creative && olympusLoc) {
+    form.button("\u00a7e[Creative] Rebuild Olympus Here");
+    actions.push(() => rebuildOlympusHere(player));
+  }
 
   if (state.godId) {
     form.button("Powers & Unlock Guide");
