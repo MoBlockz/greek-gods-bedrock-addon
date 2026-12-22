@@ -5,19 +5,24 @@ import {
   system,
   world
 } from "@minecraft/server";
-import { CONDUIT_ITEM_ID, GOD_ENTITY_TO_ID, GOD_IDS, ORACLE_ITEM_ID } from "./godsData.js";
 import {
-  cycleSelectedAbility,
+  GOD_ENTITY_TO_ID,
+  GOD_IDS,
+  ITEM_TO_ABILITY_ID,
+  ORACLE_ITEM_ID
+} from "./godsData.js";
+import {
   giveStarterKit,
   resetPlayerState
 } from "./playerState.js";
 import {
   applyPassiveBlessings,
-  castSelectedAbility,
+  castAbilityById,
   getAbilityHudText,
-  safePlaySound
+  getMoveItemHudText
 } from "./powers.js";
 import {
+  openCreativeChooserMenu,
   openGodNpcMenu,
   openOracleMenu,
   performRollAndAnnounce,
@@ -45,26 +50,15 @@ system.beforeEvents.startup.subscribe((initEvent) => {
     }
   });
 
-  itemComponentRegistry.registerCustomComponent("greek_gods:conduit_use", {
+  itemComponentRegistry.registerCustomComponent("greek_gods:ability_item", {
     onUse(event) {
       const player = event.source;
-      if (!player || !player.isValid) return;
+      const itemStack = event.itemStack;
+      if (!player || !player.isValid || !itemStack) return;
 
-      if (player.isSneaking) {
-        const nextAbility = cycleSelectedAbility(player);
-        if (nextAbility) {
-          safePlaySound(player.dimension, "block.amethyst_block.chime", player.location, {
-            volume: 0.7,
-            pitch: 1.3
-          });
-          player.onScreenDisplay.setActionBar(`\u00a7bSelected:\u00a7r \u00a7f${nextAbility.name}`);
-        } else {
-          player.sendMessage("\u00a76[Olympus]\u00a7r Roll a blessing with the \u00a7eOracle of Olympus\u00a7r first.");
-        }
-        return;
-      }
-
-      castSelectedAbility(player);
+      const abilityId = ITEM_TO_ABILITY_ID[itemStack.typeId];
+      if (!abilityId) return;
+      castAbilityById(player, abilityId);
     }
   });
 
@@ -93,12 +87,16 @@ system.beforeEvents.startup.subscribe((initEvent) => {
     );
   };
 
-  registerPlayerCommand("greek:kit", "Gives the Oracle of Olympus and Divine Conduit.", (player) => {
+  registerPlayerCommand("greek:kit", "Gives the Oracle of Olympus and restores unlocked move items.", (player) => {
     giveStarterKit(player, true);
   });
 
   registerPlayerCommand("greek:menu", "Opens the Oracle of Olympus menu.", (player) => {
     openOracleMenu(player);
+  });
+
+  registerPlayerCommand("greek:choose", "Choose your god and tier directly (Creative mode only).", (player) => {
+    openCreativeChooserMenu(player);
   });
 
   registerPlayerCommand("greek:roll", "Rolls a random blessing from the Big Three.", (player) => {
@@ -110,9 +108,9 @@ system.beforeEvents.startup.subscribe((initEvent) => {
     summonGodAtPlayer(player, godId);
   });
 
-  registerPlayerCommand("greek:reset", "Clears your current Greek god blessing.", (player) => {
+  registerPlayerCommand("greek:reset", "Clears your current Greek god blessing and move items.", (player) => {
     resetPlayerState(player);
-    player.sendMessage("\u00a76[Olympus]\u00a7r Your divine blessing has been cleared. Use the Oracle to roll again.");
+    player.sendMessage("\u00a76[Olympus]\u00a7r Your divine blessing and move items have been cleared. Use the Oracle to roll again.");
   });
 });
 
@@ -148,7 +146,7 @@ world.afterEvents.entityHurt.subscribe((event) => {
 // Start autonomous God NPC AI and Shade expiry cleanup.
 startNpcBrain();
 
-// Periodic passive blessings & live Divine Conduit ActionBar HUD.
+// Periodic passive blessings & live ActionBar HUD for Oracle or move items.
 system.runInterval(() => {
   for (const player of world.getAllPlayers()) {
     if (!player.isValid) continue;
@@ -157,8 +155,15 @@ system.runInterval(() => {
     try {
       const equippable = player.getComponent("minecraft:equippable");
       const mainhand = equippable?.getEquipment(EquipmentSlot.Mainhand);
-      if (mainhand && (mainhand.typeId === CONDUIT_ITEM_ID || mainhand.typeId === ORACLE_ITEM_ID)) {
+      if (!mainhand) continue;
+
+      if (mainhand.typeId === ORACLE_ITEM_ID) {
         player.onScreenDisplay.setActionBar(getAbilityHudText(player));
+      } else {
+        const abilityId = ITEM_TO_ABILITY_ID[mainhand.typeId];
+        if (abilityId) {
+          player.onScreenDisplay.setActionBar(getMoveItemHudText(player, abilityId));
+        }
       }
     } catch {
       // Ignore transient HUD errors.

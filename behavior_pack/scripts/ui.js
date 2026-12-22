@@ -12,9 +12,10 @@ import {
   getPlayerState,
   getUnlockedAbilities,
   giveStarterKit,
+  isCreative,
   rollBlessing,
   savePlayerState,
-  selectAbility,
+  setGodAndTier,
   tryConsumeFirstMatchingOption,
   unlockTrialAbility
 } from "./playerState.js";
@@ -61,15 +62,76 @@ export function performRollAndAnnounce(player) {
 
   player.sendMessage(
     `\u00a76[Olympus]\u00a7r Fate chose ${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}]!\n` +
-    `\u00a77Unlocked:\u00a7r \u00a7f${unlocked}\u00a7r\n` +
+    `\u00a77Move items added:\u00a7r \u00a7f${unlocked}\u00a7r\n` +
     `\u00a77Trial-Locked:\u00a7r \u00a7d${trialAbility.name}\u00a7r (Speak with ${god.name} to unlock)`
   );
-  player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}] \u00a77- Blessing Granted!`);
+  player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${tierBadge(state.tier)}] \u00a77- Move items granted!`);
   return state;
+}
+
+export function openCreativeChooserMenu(player) {
+  if (!isCreative(player)) {
+    player.sendMessage("\u00a76[Olympus]\u00a7r Choosing a god & tier directly is available in Creative mode. Use the Oracle to roll in Survival!");
+    return;
+  }
+
+  const form = new ActionFormData()
+    .title("\u00a7l\u00a7e[Creative] Choose God")
+    .body("Pick which of the Big Three gods you want to wield:");
+
+  for (const id of GOD_IDS) {
+    const god = GODS[id];
+    form.button(`${god.color}${god.name}\n\u00a78${god.title}`);
+  }
+
+  showSafe(form, player, (index) => {
+    const godId = GOD_IDS[index];
+    if (godId) openCreativeTierMenu(player, godId);
+  });
+}
+
+function openCreativeTierMenu(player, godId) {
+  const god = GODS[godId];
+  const form = new ActionFormData()
+    .title(`${god.color}\u00a7l${god.name} — Choose Tier`)
+    .body(`Select which blessing tier for ${god.color}${god.name}\u00a7r.\nAll unlocked move items will be added to your inventory.`);
+
+  const options = [
+    { mode: "rare", label: "\u00a7bRare Blessing\n\u00a782 Base Move Items" },
+    { mode: "full", label: "\u00a76Full Blessing\n\u00a783 Move Items (Base + Full)" },
+    { mode: "mastered", label: "\u00a7dFull + Trial Mastered\n\u00a78All 4 Move Items Unlocked!" }
+  ];
+
+  for (const opt of options) {
+    form.button(opt.label);
+  }
+
+  showSafe(form, player, (index) => {
+    const chosen = options[index];
+    if (!chosen) return;
+    const state = setGodAndTier(player, godId, chosen.mode);
+    const unlocked = getUnlockedAbilities(state).map((a) => a.name).join(", ");
+    const modeLabel = chosen.mode === "mastered"
+      ? "\u00a7dFULL + TRIAL MASTERED\u00a7r"
+      : tierBadge(state.tier);
+
+    safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.3 });
+    safeSpawnParticle(player.dimension, "minecraft:totem_particle", {
+      x: player.location.x,
+      y: player.location.y + 1.2,
+      z: player.location.z
+    });
+    player.sendMessage(
+      `\u00a76[Creative]\u00a7r Granted ${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]!\n` +
+      `\u00a77Move items added:\u00a7r \u00a7f${unlocked}\u00a7r`
+    );
+    player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${god.name}\u00a7r [${modeLabel}]`);
+  });
 }
 
 export function openOracleMenu(player) {
   const state = getPlayerState(player);
+  const creative = isCreative(player);
   const form = new ActionFormData().title("\u00a7l\u00a76Oracle of Olympus");
 
   let body = "";
@@ -77,9 +139,12 @@ export function openOracleMenu(player) {
     body =
       "The Fates await.\n\n" +
       "Roll to claim a random blessing from the Big Three: \u00a7eZeus\u00a7r, \u00a73Poseidon\u00a7r, or \u00a75Hades\u00a7r.\n\n" +
-      "\u00a7bRare Blessing (70%):\u00a7r 2 base powers (ascend later!)\n" +
-      "\u00a76Full Blessing (30%):\u00a7r 3 powers immediately\n" +
+      "\u00a7bRare Blessing (70%):\u00a7r 2 base move items (ascend later!)\n" +
+      "\u00a76Full Blessing (30%):\u00a7r 3 move items immediately\n" +
       "\u00a7dTier 4 Signature:\u00a7r Complete your God's trial!";
+    if (creative) {
+      body += "\n\n\u00a7eCreative Mode:\u00a7r Choose any god and tier directly below!";
+    }
   } else {
     const god = GODS[state.godId];
     const unlockedCount = getUnlockedAbilities(state).length;
@@ -92,7 +157,7 @@ export function openOracleMenu(player) {
 
     body =
       `Current God: ${god.color}\u00a7l${god.name}\u00a7r — ${god.title}\n` +
-      `Tier: ${tierBadge(state.tier)} | Unlocked: \u00a7f${unlockedCount}/4\u00a7r\n` +
+      `Tier: ${tierBadge(state.tier)} | Move Items: \u00a7f${unlockedCount}/4\u00a7r\n` +
       `Mastery Casts: \u00a7f${state.casts}/${MASTERY_CASTS_FOR_ASCENSION}\u00a7r\n` +
       `Trial (${trialAbility.name}): ${trialText}\n\n` +
       `\u00a77Passive:\u00a7r ${god.passiveLabel}`;
@@ -101,15 +166,17 @@ export function openOracleMenu(player) {
   form.body(body);
   const actions = [];
 
+  if (creative) {
+    form.button("\u00a7e[Creative] Choose God & Tier");
+    actions.push(() => openCreativeChooserMenu(player));
+  }
+
   form.button(state.godId ? "Reroll Divine Blessing" : "Roll Divine Blessing");
   actions.push(() => {
     performRollAndAnnounce(player);
   });
 
   if (state.godId) {
-    form.button("Select Active Ability");
-    actions.push(() => openAbilitySelectMenu(player));
-
     form.button("Powers & Unlock Guide");
     actions.push(() => openUnlockGuideMenu(player));
   }
@@ -117,44 +184,16 @@ export function openOracleMenu(player) {
   form.button("Summon a God NPC");
   actions.push(() => openSummonGodMenu(player));
 
-  form.button("Claim Starter Items");
+  form.button("Restore Missing Move Items");
   actions.push(() => {
     const gave = giveStarterKit(player, true);
     if (!gave) {
-      player.sendMessage("\u00a76[Olympus]\u00a7r You already carry both the Oracle and Divine Conduit.");
+      player.sendMessage("\u00a76[Olympus]\u00a7r You already carry the Oracle and all of your unlocked move items.");
     }
   });
 
   showSafe(form, player, (index) => {
     actions[index]?.();
-  });
-}
-
-export function openAbilitySelectMenu(player) {
-  const state = getPlayerState(player);
-  if (!state.godId) {
-    openOracleMenu(player);
-    return;
-  }
-
-  const god = GODS[state.godId];
-  const unlocked = getUnlockedAbilities(state);
-  const form = new ActionFormData()
-    .title(`${god.color}\u00a7l${god.name} — Abilities`)
-    .body("Choose the ability channeled by your \u00a7bDivine Conduit\u00a7r:");
-
-  for (const ability of unlocked) {
-    const activeMark = ability.id === state.selectedAbilityId ? "\u00a7a[ACTIVE] " : "";
-    const cdSecs = Math.round(ability.cooldownTicks / 20);
-    form.button(`${activeMark}${ability.name}\n\u00a78${cdSecs}s cooldown`);
-  }
-
-  showSafe(form, player, (index) => {
-    const picked = unlocked[index];
-    if (!picked) return;
-    selectAbility(player, picked.id);
-    safePlaySound(player.dimension, "block.amethyst_block.chime", player.location, { volume: 0.8, pitch: 1.2 });
-    player.sendMessage(`${god.color}[${god.name}]\u00a7r Selected ability: \u00a7f${picked.name}\u00a7r.`);
   });
 }
 
@@ -173,6 +212,8 @@ export function openUnlockGuideMenu(player) {
     `${god.color}\u00a7l${god.name}\u00a7r — ${god.themeLine}`,
     `Current Tier: ${tierBadge(state.tier)}`,
     `Passive: ${god.passiveLabel}`,
+    "",
+    "Each unlocked power gives you its own dedicated item to use directly!",
     ""
   ];
 
@@ -319,7 +360,11 @@ function startGodTrial(player, godEntity, godId) {
           z: player.location.z
         });
         safeSpawnParticle(dim, "minecraft:bubble_column_up_particle", offsetLoc);
-        player.applyKnockback({ x: (Math.random() - 0.5) * 1.1, z: (Math.random() - 0.5) * 1.1 }, 0.45);
+        try {
+          player.applyKnockback({ x: (Math.random() - 0.5) * 1.1, z: (Math.random() - 0.5) * 1.1 }, 0.45);
+        } catch {
+          // Ignore knockback error.
+        }
       } else if (godId === "hades") {
         safePlaySound(dim, "mob.wither.shoot", offsetLoc, { volume: 0.9, pitch: 0.75 + stage * 0.1 });
         safeSpawnParticle(dim, "minecraft:soul_particle", {
@@ -414,7 +459,7 @@ export function openGodNpcMenu(player, godEntity, godId) {
         if (state.casts >= MASTERY_CASTS_FOR_ASCENSION) {
           ascendPlayerToFull(player);
           safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.25 });
-          player.sendMessage(`${god.color}[${god.name}]\u00a7r You ascended to your \u00a76Full Blessing\u00a7r!`);
+          player.sendMessage(`${god.color}[${god.name}]\u00a7r You ascended to your \u00a76Full Blessing\u00a7r! Your new move item has been added.`);
         } else {
           player.sendMessage(`${god.color}[${god.name}]\u00a7r Cast your powers ${MASTERY_CASTS_FOR_ASCENSION - state.casts} more times, or present a Sacred Offering.`);
         }
@@ -426,7 +471,7 @@ export function openGodNpcMenu(player, godEntity, godId) {
         if (consumed) {
           ascendPlayerToFull(player);
           safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.25 });
-          player.sendMessage(`${god.color}[${god.name}]\u00a7r Accepted ${consumed.label}! You ascended to \u00a76Full Blessing\u00a7r.`);
+          player.sendMessage(`${god.color}[${god.name}]\u00a7r Accepted ${consumed.label}! You ascended to \u00a76Full Blessing\u00a7r and received your new move item.`);
         } else {
           player.sendMessage(`${god.color}[${god.name}]\u00a7r Bring ${offeringsText} to ascend.`);
         }
@@ -435,13 +480,13 @@ export function openGodNpcMenu(player, godEntity, godId) {
 
     if (!state.trialCompleted) {
       if (state.trialStatus === "ready") {
-        form.button(`\u00a7dClaim ${trialAbility.name}!\n\u00a78Unlock Tier 4 Signature Power`);
+        form.button(`\u00a7dClaim ${trialAbility.name}!\n\u00a78Unlock Tier 4 Signature Move Item`);
         actions.push(() => {
           const unlocked = unlockTrialAbility(player);
           if (unlocked) {
             safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.35 });
             castNpcGodPower(godEntity, godId, player, true);
-            player.sendMessage(`${god.color}[${god.name}]\u00a7r Behold \u00a7d\u00a7l${unlocked.name}\u00a7r! It is now unlocked and active!`);
+            player.sendMessage(`${god.color}[${god.name}]\u00a7r Behold \u00a7d\u00a7l${unlocked.name}\u00a7r! Its move item has been placed in your inventory!`);
           }
         });
       } else {

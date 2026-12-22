@@ -8,7 +8,8 @@ import {
 import {
   getCooldownRemainingTicks,
   getPlayerState,
-  getSelectedAbility,
+  getUnlockedAbilities,
+  isCreative,
   recordAbilityCast,
   setAbilityCooldown
 } from "./playerState.js";
@@ -152,7 +153,6 @@ export function spawnSafeLightning(dimension, location) {
     dimension.spawnEntity("minecraft:lightning_bolt", location);
     clearFireAround(dimension, location, 2);
   } catch {
-    // Fallback particle if lightning fails.
     safeSpawnParticle(dimension, "minecraft:electric_spark_particle", {
       x: location.x,
       y: location.y + 1,
@@ -333,29 +333,41 @@ export function tickExpiredShades(dimensions) {
 
 function castZeusSmallStorm(player) {
   const dim = player.dimension;
-  const origin = player.location;
-  safePlaySound(dim, "ambient.weather.thunder", origin, { volume: 1.0, pitch: 1.15 });
-  spawnRingParticles(dim, origin, 4.5, "minecraft:electric_spark_particle", 20, 1.0);
-  spawnRingParticles(dim, origin, 3.0, "minecraft:water_splash_particle", 16, 2.2);
+  const center = { x: player.location.x, y: player.location.y, z: player.location.z };
+  safePlaySound(dim, "ambient.weather.thunder", center, { volume: 1.0, pitch: 1.1 });
 
-  const targets = getHostileTargets(dim, origin, 8.5, player);
-  for (const target of targets) {
-    knockbackAway(target, origin, 1.6, 0.55);
-    applySafeDamage(target, 5, EntityDamageCause.lightning, player);
-  }
+  // 3-second multi-pulse overhead thundercloud + pouring rain + sparks + 3 staggered bolts
+  const pulses = [0, 20, 40];
+  pulses.forEach((delay, pulseIdx) => {
+    system.runTimeout(() => {
+      if (!player.isValid) return;
+      const origin = pulseIdx === 0 ? center : { x: player.location.x, y: player.location.y, z: player.location.z };
 
-  const strikeTargets = targets.slice(0, 2);
-  for (const foe of strikeTargets) {
-    spawnSafeLightning(dim, foe.location);
-  }
-  if (strikeTargets.length === 0) {
-    const view = player.getViewDirection();
-    spawnSafeLightning(dim, {
-      x: origin.x + view.x * 5,
-      y: origin.y,
-      z: origin.z + view.z * 5
-    });
-  }
+      spawnRingParticles(dim, origin, 4.5, "minecraft:large_smoke_particle", 14, 4.6);
+      spawnRingParticles(dim, origin, 2.5, "minecraft:basic_smoke_particle", 10, 4.9);
+      spawnRingParticles(dim, origin, 4.2, "minecraft:water_splash_particle", 18, 3.2);
+      spawnRingParticles(dim, origin, 5.0, "minecraft:electric_spark_particle", 20, 1.3);
+      safePlaySound(dim, "ambient.weather.thunder", origin, { volume: 0.75, pitch: 1.0 + pulseIdx * 0.15 });
+
+      const targets = getHostileTargets(dim, origin, 9.0, player);
+      for (const target of targets) {
+        knockbackAway(target, origin, 1.5, 0.5);
+        applySafeDamage(target, 4, EntityDamageCause.lightning, player);
+      }
+
+      if (targets.length > 0) {
+        const chosen = targets[pulseIdx % targets.length];
+        spawnSafeLightning(dim, chosen.location);
+      } else {
+        const angle = (Math.PI * 2 * pulseIdx) / 3 + Math.random() * 0.5;
+        spawnSafeLightning(dim, {
+          x: origin.x + Math.cos(angle) * 5.0,
+          y: origin.y,
+          z: origin.z + Math.sin(angle) * 5.0
+        });
+      }
+    }, delay);
+  });
 }
 
 function castZeusSkyLeap(player) {
@@ -364,18 +376,41 @@ function castZeusSkyLeap(player) {
   const view = player.getViewDirection();
   const h = normalizeHorizontal(view.x, view.z);
 
-  player.applyKnockback({ x: h.x * 1.4, z: h.z * 1.4 }, 1.55);
-  player.addEffect("slow_falling", 140, { amplifier: 0, showParticles: true });
+  player.applyKnockback({ x: h.x * 1.45, z: h.z * 1.45 }, 1.6);
+  player.addEffect("slow_falling", 150, { amplifier: 0, showParticles: true });
 
   safePlaySound(dim, "item.trident.riptide_3", origin, { volume: 1.0, pitch: 1.25 });
-  spawnRingParticles(dim, origin, 3.0, "minecraft:endrod", 16, 0.5);
-  spawnRingParticles(dim, origin, 2.2, "minecraft:electric_spark_particle", 14, 1.2);
+  spawnRingParticles(dim, origin, 3.2, "minecraft:endrod", 18, 0.5);
+  spawnRingParticles(dim, origin, 2.5, "minecraft:electric_spark_particle", 16, 1.2);
+  safeSpawnParticle(dim, "minecraft:knockback_roar_particle", { x: origin.x, y: origin.y + 0.5, z: origin.z });
 
-  const targets = getHostileTargets(dim, origin, 5.5, player);
+  const targets = getHostileTargets(dim, origin, 6.0, player);
   for (const target of targets) {
-    knockbackAway(target, origin, 1.4, 0.5);
+    knockbackAway(target, origin, 1.5, 0.55);
     applySafeDamage(target, 4, EntityDamageCause.magic, player);
   }
+
+  // Cyclone particle spiral trail
+  let t = 0;
+  const trailId = system.runInterval(() => {
+    t += 2;
+    if (!player.isValid || t > 16) {
+      system.clearRun(trailId);
+      return;
+    }
+    const loc = player.location;
+    const angle = t * 0.9;
+    safeSpawnParticle(dim, "minecraft:endrod", {
+      x: loc.x + Math.cos(angle) * 1.2,
+      y: loc.y + 0.5,
+      z: loc.z + Math.sin(angle) * 1.2
+    });
+    safeSpawnParticle(dim, "minecraft:electric_spark_particle", {
+      x: loc.x - Math.cos(angle) * 1.2,
+      y: loc.y + 0.2,
+      z: loc.z - Math.sin(angle) * 1.2
+    });
+  }, 2);
 }
 
 function castZeusTempestWrath(player) {
@@ -390,7 +425,7 @@ function castZeusTempestWrath(player) {
   player.addEffect("strength", 200, { amplifier: 1, showParticles: true });
   player.addEffect("speed", 200, { amplifier: 1, showParticles: true });
   safePlaySound(dim, "ambient.weather.thunder", origin, { volume: 1.0, pitch: 0.85 });
-  spawnRingParticles(dim, origin, 6.0, "minecraft:electric_spark_particle", 28, 1.4);
+  spawnRingParticles(dim, origin, 6.5, "minecraft:electric_spark_particle", 30, 1.4);
 
   const targets = getHostileTargets(dim, origin, 14, player).slice(0, 5);
   targets.forEach((target, idx) => {
@@ -407,24 +442,27 @@ function castZeusMasterBolt(player) {
   const start = player.getHeadLocation();
   const { point, entity } = getAimPoint(player, 32);
 
-  spawnBeamParticles(dim, start, point, "minecraft:electric_spark_particle", 24);
+  spawnBeamParticles(dim, start, point, "minecraft:electric_spark_particle", 26);
+  spawnRingParticles(dim, point, 3.0, "minecraft:electric_spark_particle", 18, 0.8);
   safePlaySound(dim, "item.trident.thunder", point, { volume: 1.0, pitch: 1.1 });
   spawnSafeLightning(dim, point);
 
   if (entity && entity.isValid) {
     applySafeDamage(entity, 12, EntityDamageCause.lightning, player);
   }
-  const splashTargets = getHostileTargets(dim, point, 4.5, player);
+  const splashTargets = getHostileTargets(dim, point, 4.8, player);
   for (const foe of splashTargets) {
-    knockbackAway(foe, point, 1.3, 0.45);
+    knockbackAway(foe, point, 1.4, 0.5);
     applySafeDamage(foe, 7, EntityDamageCause.lightning, player);
   }
 }
 
 function castPoseidonTidalSurge(player) {
   const dim = player.dimension;
-  const origin = player.location;
+  const origin = { x: player.location.x, y: player.location.y, z: player.location.z };
   const view = normalizeHorizontal(player.getViewDirection().x, player.getViewDirection().z);
+  const right = { x: -view.z, z: view.x };
+  const allowWaterBlocks = dim.id !== "minecraft:nether";
 
   try {
     player.extinguishFire(false);
@@ -432,34 +470,103 @@ function castPoseidonTidalSurge(player) {
     // Ignore if unavailable.
   }
 
-  safePlaySound(dim, "random.splash", origin, { volume: 1.0, pitch: 0.9 });
-  for (let d = 1; d <= 8; d++) {
-    for (let spread = -1; spread <= 1; spread++) {
-      const px = origin.x + view.x * d - view.z * spread * (d * 0.25);
-      const pz = origin.z + view.z * d + view.x * spread * (d * 0.25);
-      safeSpawnParticle(dim, "minecraft:water_splash_particle", {
-        x: px,
-        y: origin.y + 0.9,
-        z: pz
-      });
-    }
-  }
+  // Booming layered wave launch audio
+  safePlaySound(dim, "random.splash", origin, { volume: 1.0, pitch: 0.72 });
+  safePlaySound(dim, "item.trident.riptide_3", origin, { volume: 1.0, pitch: 0.82 });
+  safePlaySound(dim, "random.explode", origin, { volume: 0.65, pitch: 0.55 });
 
-  const targets = getHostileTargets(dim, origin, 9.5, player);
-  for (const foe of targets) {
-    const dx = foe.location.x - origin.x;
-    const dz = foe.location.z - origin.z;
-    const dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist < 0.1) continue;
-    const dot = (dx / dist) * view.x + (dz / dist) * view.z;
-    if (dot >= 0.35) {
-      applySafeDamage(foe, 6, EntityDamageCause.drowning, player);
-      try {
-        foe.applyKnockback({ x: view.x * 2.1, z: view.z * 2.1 }, 0.45);
-      } catch {
-        // Ignore entities rejecting knockback.
+  const hitIds = new Set();
+  const totalSteps = 12; // Advancing 13-block-long ocean wave (distance 1..12 + front splash)
+
+  for (let step = 1; step <= totalSteps; step++) {
+    system.runTimeout(() => {
+      const sliceCenter = {
+        x: origin.x + view.x * step,
+        y: origin.y,
+        z: origin.z + view.z * step
+      };
+
+      if (step === 6) {
+        safePlaySound(dim, "random.explode", sliceCenter, { volume: 0.65, pitch: 0.65 });
+        safePlaySound(dim, "random.splash", sliceCenter, { volume: 1.0, pitch: 0.8 });
       }
-    }
+      if (step % 3 === 0) {
+        safeSpawnParticle(dim, "minecraft:knockback_roar_particle", {
+          x: sliceCenter.x,
+          y: sliceCenter.y + 1.5,
+          z: sliceCenter.z
+        });
+      }
+
+      const placedBlocks = [];
+      // 5 blocks wide (-2..2) and up to 3.5 blocks tall
+      for (let w = -2; w <= 2; w++) {
+        const px = sliceCenter.x + right.x * w;
+        const pz = sliceCenter.z + right.z * w;
+        const isCenterCrest = Math.abs(w) <= 1;
+
+        // Dense multi-height seafoam, splash, and bubble wall
+        safeSpawnParticle(dim, "minecraft:water_splash_particle", { x: px, y: sliceCenter.y + 0.6, z: pz });
+        safeSpawnParticle(dim, "minecraft:water_evaporation_bucket_emitter", { x: px, y: sliceCenter.y + 1.6, z: pz });
+        safeSpawnParticle(dim, "minecraft:bubble_column_up_particle", { x: px, y: sliceCenter.y + 2.6, z: pz });
+        if (isCenterCrest) {
+          safeSpawnParticle(dim, "minecraft:water_splash_particle", { x: px, y: sliceCenter.y + 3.4, z: pz });
+        }
+
+        // Place temporary real water crest blocks ONLY into minecraft:air (skip in nether)
+        if (allowWaterBlocks) {
+          const maxHeight = isCenterCrest ? 2 : 1;
+          const bx = Math.floor(px);
+          const bz = Math.floor(pz);
+          for (let h = 0; h <= maxHeight; h++) {
+            const by = Math.floor(sliceCenter.y) + h;
+            try {
+              const block = dim.getBlock({ x: bx, y: by, z: bz });
+              if (block && block.typeId === "minecraft:air") {
+                block.setType("minecraft:water");
+                placedBlocks.push({ x: bx, y: by, z: bz });
+              }
+            } catch {
+              // Ignore unloaded chunks.
+            }
+          }
+        }
+      }
+
+      // Clean ONLY the exact coordinates we placed back to minecraft:air 5 ticks later
+      if (placedBlocks.length > 0) {
+        system.runTimeout(() => {
+          for (const pos of placedBlocks) {
+            try {
+              const block = dim.getBlock(pos);
+              if (block && (block.typeId === "minecraft:water" || block.typeId === "minecraft:flowing_water")) {
+                block.setType("minecraft:air");
+              }
+            } catch {
+              // Ignore unloaded chunks.
+            }
+          }
+        }, 5);
+      }
+
+      // Sweep enemies along the advancing wave front
+      const foes = getHostileTargets(dim, { x: sliceCenter.x, y: sliceCenter.y + 1.2, z: sliceCenter.z }, 3.8, player);
+      for (const foe of foes) {
+        if (hitIds.has(foe.id)) continue;
+        hitIds.add(foe.id);
+        applySafeDamage(foe, 8, EntityDamageCause.drowning, player);
+        try {
+          foe.addEffect("slowness", 60, { amplifier: 1, showParticles: true });
+        } catch {
+          // Ignore entities resisting effects.
+        }
+        try {
+          foe.applyKnockback({ x: view.x * 2.4, z: view.z * 2.4 }, 0.7);
+        } catch {
+          // Ignore entities rejecting knockback.
+        }
+      }
+    }, (step - 1) * 2);
   }
 }
 
@@ -470,29 +577,31 @@ function castPoseidonAbyssalDash(player) {
   const h = normalizeHorizontal(view.x, view.z);
   const boosted = isWet(player);
 
-  const hForce = boosted ? 3.2 : 2.3;
-  const vForce = boosted ? 0.55 : 0.4;
+  const hForce = boosted ? 3.3 : 2.4;
+  const vForce = boosted ? 0.58 : 0.42;
   player.applyKnockback({ x: h.x * hForce, z: h.z * hForce }, vForce);
   player.addEffect("water_breathing", 100, { amplifier: 0, showParticles: false });
 
   safePlaySound(dim, "item.trident.riptide_3", origin, { volume: 1.0, pitch: boosted ? 1.15 : 0.95 });
-  spawnRingParticles(dim, origin, 2.0, "minecraft:bubble_column_up_particle", 14, 0.8);
+  safePlaySound(dim, "random.splash", origin, { volume: 0.9, pitch: 0.85 });
+  spawnRingParticles(dim, origin, 2.5, "minecraft:bubble_column_up_particle", 16, 0.8);
+  spawnRingParticles(dim, origin, 2.0, "minecraft:water_evaporation_bucket_emitter", 10, 1.0);
 
   const hitIds = new Set();
-  for (let t = 0; t <= 12; t += 4) {
+  for (let t = 0; t <= 14; t += 2) {
     system.runTimeout(() => {
       if (!player.isValid) return;
-      safeSpawnParticle(dim, "minecraft:water_splash_particle", {
-        x: player.location.x,
-        y: player.location.y + 0.8,
-        z: player.location.z
-      });
-      const foes = getHostileTargets(dim, player.location, 3.2, player);
+      const loc = player.location;
+      safeSpawnParticle(dim, "minecraft:water_splash_particle", { x: loc.x, y: loc.y + 0.8, z: loc.z });
+      safeSpawnParticle(dim, "minecraft:water_evaporation_bucket_emitter", { x: loc.x, y: loc.y + 1.0, z: loc.z });
+      safeSpawnParticle(dim, "minecraft:bubble_column_up_particle", { x: loc.x, y: loc.y + 0.4, z: loc.z });
+
+      const foes = getHostileTargets(dim, loc, 3.6, player);
       for (const foe of foes) {
         if (hitIds.has(foe.id)) continue;
         hitIds.add(foe.id);
         applySafeDamage(foe, boosted ? 8 : 6, EntityDamageCause.drowning, player);
-        knockbackAway(foe, player.location, 1.4, 0.45);
+        knockbackAway(foe, loc, 1.5, 0.5);
       }
     }, t);
   }
@@ -500,17 +609,31 @@ function castPoseidonAbyssalDash(player) {
 
 function castPoseidonEarthshaker(player) {
   const dim = player.dimension;
-  const origin = player.location;
+  const origin = { x: player.location.x, y: player.location.y, z: player.location.z };
 
-  safePlaySound(dim, "random.explode", origin, { volume: 0.9, pitch: 0.65 });
-  spawnRingParticles(dim, origin, 4.0, "minecraft:knockback_roar_particle", 12, 0.4);
-  spawnRingParticles(dim, origin, 7.5, "minecraft:water_splash_particle", 26, 0.5);
-  spawnRingParticles(dim, origin, 10.0, "minecraft:large_smoke_particle", 22, 0.3);
+  safePlaySound(dim, "random.explode", origin, { volume: 1.0, pitch: 0.6 });
+  safePlaySound(dim, "random.splash", origin, { volume: 0.9, pitch: 0.7 });
+
+  // Expanding 3-ring shockwave
+  const rings = [
+    { delay: 0, radius: 3.5, count: 16 },
+    { delay: 3, radius: 7.0, count: 24 },
+    { delay: 6, radius: 10.5, count: 32 }
+  ];
+  for (const ring of rings) {
+    system.runTimeout(() => {
+      spawnRingParticles(dim, origin, ring.radius, "minecraft:water_splash_particle", ring.count, 0.6);
+      spawnRingParticles(dim, origin, ring.radius, "minecraft:large_smoke_particle", Math.floor(ring.count * 0.7), 0.3);
+      if (ring.delay === 0) {
+        spawnRingParticles(dim, origin, 4.0, "minecraft:knockback_roar_particle", 12, 0.5);
+      }
+    }, ring.delay);
+  }
 
   const targets = getHostileTargets(dim, origin, 10.5, player);
   for (const foe of targets) {
     applySafeDamage(foe, 10, EntityDamageCause.magic, player);
-    knockbackAway(foe, origin, 1.8, 0.95);
+    knockbackAway(foe, origin, 1.85, 0.95);
     try {
       foe.addEffect("weakness", 120, { amplifier: 1, showParticles: true });
       foe.addEffect("slowness", 120, { amplifier: 1, showParticles: true });
@@ -523,30 +646,35 @@ function castPoseidonEarthshaker(player) {
 function castPoseidonMaelstrom(player) {
   const dim = player.dimension;
   const { point } = getAimPoint(player, 28);
-  safePlaySound(dim, "random.splash", point, { volume: 1.0, pitch: 0.65 });
-  safePlaySound(dim, "item.trident.riptide_3", point, { volume: 0.9, pitch: 0.7 });
+  safePlaySound(dim, "random.splash", point, { volume: 1.0, pitch: 0.62 });
+  safePlaySound(dim, "item.trident.riptide_3", point, { volume: 1.0, pitch: 0.68 });
 
   let tickCount = 0;
   const intervalId = system.runInterval(() => {
     tickCount += 8;
-    const radius = 6.5;
-    spawnRingParticles(dim, point, radius, "minecraft:water_splash_particle", 18, 0.6);
-    spawnRingParticles(dim, point, 3.0, "minecraft:bubble_column_up_particle", 12, 1.3);
+    // Towering 5-block spinning waterspout column
+    for (let h = 0; h <= 5; h++) {
+      const r = 1.6 + h * 0.85;
+      const pId = h % 2 === 0 ? "minecraft:water_splash_particle" : "minecraft:bubble_column_up_particle";
+      spawnRingParticles(dim, point, r, pId, 14, h + 0.3);
+    }
+    spawnRingParticles(dim, point, 2.8, "minecraft:water_evaporation_bucket_emitter", 8, 1.5);
 
-    const targets = getHostileTargets(dim, point, 8.0, player);
+    const targets = getHostileTargets(dim, point, 8.5, player);
     for (const foe of targets) {
-      knockbackToward(foe, point, 0.9, 0.25);
+      knockbackToward(foe, point, 0.95, 0.25);
       applySafeDamage(foe, 3, EntityDamageCause.drowning, player);
     }
 
     if (tickCount >= 80) {
       system.clearRun(intervalId);
-      safePlaySound(dim, "random.explode", point, { volume: 0.9, pitch: 0.85 });
-      spawnRingParticles(dim, point, 5.0, "minecraft:water_splash_particle", 28, 1.6);
-      const finalTargets = getHostileTargets(dim, point, 7.5, player);
+      safePlaySound(dim, "random.explode", point, { volume: 1.0, pitch: 0.8 });
+      spawnRingParticles(dim, point, 5.5, "minecraft:water_splash_particle", 30, 1.8);
+      spawnRingParticles(dim, point, 4.0, "minecraft:water_evaporation_bucket_emitter", 16, 2.8);
+      const finalTargets = getHostileTargets(dim, point, 8.0, player);
       for (const foe of finalTargets) {
         applySafeDamage(foe, 9, EntityDamageCause.drowning, player);
-        knockbackAway(foe, point, 1.9, 0.75);
+        knockbackAway(foe, point, 2.0, 0.8);
       }
     }
   }, 8);
@@ -557,9 +685,12 @@ function castHadesSoulWisp(player) {
   const start = player.getHeadLocation();
   const { point, entity } = getAimPoint(player, 24);
 
-  spawnBeamParticles(dim, start, point, "minecraft:soul_particle", 20);
-  spawnBeamParticles(dim, start, point, "minecraft:blue_flame_particle", 12);
-  safePlaySound(dim, "mob.wither.shoot", start, { volume: 0.9, pitch: 1.2 });
+  // Thick layered soul-fire beam + burst ring on impact
+  spawnBeamParticles(dim, start, point, "minecraft:soul_particle", 24);
+  spawnBeamParticles(dim, start, point, "minecraft:blue_flame_particle", 18);
+  spawnRingParticles(dim, point, 2.4, "minecraft:soul_particle", 16, 0.5);
+  spawnRingParticles(dim, point, 1.8, "minecraft:blue_flame_particle", 12, 0.9);
+  safePlaySound(dim, "mob.wither.shoot", start, { volume: 0.95, pitch: 1.15 });
 
   let landed = false;
   if (entity && entity.isValid) {
@@ -571,7 +702,7 @@ function castHadesSoulWisp(player) {
       // Ignore entities resisting status effects.
     }
   } else {
-    const foes = getHostileTargets(dim, point, 3.0, player);
+    const foes = getHostileTargets(dim, point, 3.2, player);
     for (const foe of foes) {
       if (applySafeDamage(foe, 6, EntityDamageCause.wither, player)) {
         landed = true;
@@ -604,7 +735,7 @@ function isPassableBlock(dimension, location) {
 
 function castHadesShadowStep(player) {
   const dim = player.dimension;
-  const start = player.location;
+  const start = { x: player.location.x, y: player.location.y, z: player.location.z };
   const view = player.getViewDirection();
   const maxDist = 14;
 
@@ -627,14 +758,16 @@ function castHadesShadowStep(player) {
     return false;
   }
 
-  spawnRingParticles(dim, start, 1.2, "minecraft:large_smoke_particle", 12, 0.8);
+  // Shadow smoke trail along blink path
+  spawnBeamParticles(dim, { x: start.x, y: start.y + 0.9, z: start.z }, { x: safeLoc.x, y: safeLoc.y + 0.9, z: safeLoc.z }, "minecraft:large_smoke_particle", 14);
+  spawnRingParticles(dim, start, 1.3, "minecraft:large_smoke_particle", 12, 0.8);
   safePlaySound(dim, "mob.endermen.portal", start, { volume: 0.9, pitch: 0.8 });
 
   player.teleport(safeLoc, { dimension: dim });
   player.addEffect("invisibility", 80, { amplifier: 0, showParticles: false });
   player.addEffect("speed", 100, { amplifier: 1, showParticles: true });
 
-  spawnRingParticles(dim, safeLoc, 1.4, "minecraft:soul_particle", 14, 0.9);
+  spawnRingParticles(dim, safeLoc, 1.5, "minecraft:soul_particle", 16, 0.9);
   safePlaySound(dim, "mob.endermen.portal", safeLoc, { volume: 0.9, pitch: 1.05 });
   return true;
 }
@@ -701,16 +834,22 @@ const ABILITY_EXECUTORS = {
   hades_underworld_rift: castHadesUnderworldRift
 };
 
-export function castSelectedAbility(player) {
-  const state = getPlayerState(player);
-  if (!state.godId) {
-    player.sendMessage("\u00a76[Olympus]\u00a7r You have no divine blessing yet. Use the \u00a7eOracle of Olympus\u00a7r to roll a god!");
-    return false;
-  }
+export function castAbilityById(player, abilityId) {
+  const ability = ABILITIES[abilityId];
+  if (!ability) return false;
 
-  const ability = getSelectedAbility(state);
-  if (!ability) {
-    player.sendMessage("\u00a76[Olympus]\u00a7r No ability unlocked yet. Use the Oracle of Olympus.");
+  const state = getPlayerState(player);
+  const creative = isCreative(player);
+  const god = GODS[ability.godId];
+
+  // Survival/Adventure require unlocking the move; Creative can cast any move item freely.
+  if (!creative && !state.unlockedIds.includes(abilityId)) {
+    const reqText = ability.tier === "full"
+      ? `ascend to ${god.name}'s Full Blessing`
+      : ability.tier === "trial"
+        ? `complete ${god.name}'s ${god.trialName}`
+        : `roll ${god.name}'s blessing`;
+    player.sendMessage(`${god.color}[${god.name}]\u00a7r \u00a7c${ability.name} is locked!\u00a7r You must ${reqText} first.`);
     return false;
   }
 
@@ -728,14 +867,15 @@ export function castSelectedAbility(player) {
   if (result === false) return false;
 
   setAbilityCooldown(player.id, ability.id, ability.cooldownTicks);
-  const nextState = recordAbilityCast(player);
-  const god = GODS[state.godId];
 
-  if (nextState.tier === "rare" && nextState.casts === MASTERY_CASTS_FOR_ASCENSION) {
-    player.sendMessage(
-      `${god.color}[${god.name}]\u00a7r You reached \u00a7e${MASTERY_CASTS_FOR_ASCENSION} Mastery casts\u00a7r! Speak with \u00a7l${god.name}\u00a7r to ascend to your \u00a76Full Blessing\u00a7r.`
-    );
-    safePlaySound(player.dimension, "random.levelup", player.location, { volume: 0.9, pitch: 1.1 });
+  if (state.godId === ability.godId) {
+    const nextState = recordAbilityCast(player);
+    if (nextState.tier === "rare" && nextState.casts === MASTERY_CASTS_FOR_ASCENSION) {
+      player.sendMessage(
+        `${god.color}[${god.name}]\u00a7r You reached \u00a7e${MASTERY_CASTS_FOR_ASCENSION} Mastery casts\u00a7r! Speak with \u00a7l${god.name}\u00a7r to ascend to your \u00a76Full Blessing\u00a7r.`
+      );
+      safePlaySound(player.dimension, "random.levelup", player.location, { volume: 0.9, pitch: 1.1 });
+    }
   }
 
   player.onScreenDisplay.setActionBar(`${god.color}\u00a7l${ability.name}\u00a7r \u00a7aactivated!`);
@@ -822,19 +962,34 @@ export function castNpcGodPower(godEntity, godId, target = null, isDemo = false)
 export function getAbilityHudText(player) {
   const state = getPlayerState(player);
   if (!state.godId) {
-    return "\u00a76No Blessing\u00a7r \u00a77| Use Oracle of Olympus to roll";
+    return isCreative(player)
+      ? "\u00a76No Blessing\u00a7r \u00a77| Use Oracle to choose or roll"
+      : "\u00a76No Blessing\u00a7r \u00a77| Use Oracle of Olympus to roll";
   }
 
   const god = GODS[state.godId];
-  const ability = getSelectedAbility(state);
-  if (!ability) return `${god.color}${god.name}`;
-
+  const unlockedCount = getUnlockedAbilities(state).length;
   const tierLabel = state.tier === "full" ? "\u00a76FULL" : "\u00a7bRARE";
-  const remaining = getCooldownRemainingTicks(player.id, ability.id);
-  const cdText = remaining > 0 ? `\u00a7c${(remaining / 20).toFixed(1)}s` : "\u00a7aREADY";
-  return `${god.color}${god.name}\u00a7r [${tierLabel}\u00a7r] \u00a7f${ability.shortName}\u00a7r \u00a77| ${cdText} \u00a77| Sneak+Use: Cycle`;
+  return `${god.color}${god.name}\u00a7r [${tierLabel}\u00a7r] \u00a77| Moves: \u00a7f${unlockedCount}/4 \u00a77| Use Move Items`;
 }
 
-export function getAbilityDef(abilityId) {
-  return ABILITIES[abilityId] ?? null;
+export function getMoveItemHudText(player, abilityId) {
+  const ability = ABILITIES[abilityId];
+  if (!ability) return "";
+
+  const god = GODS[ability.godId];
+  const state = getPlayerState(player);
+  const creative = isCreative(player);
+  const tierTag = ability.tier === "trial"
+    ? "\u00a7dTRIAL"
+    : ability.tier === "full"
+      ? "\u00a76FULL"
+      : "\u00a7bBASE";
+  const badge = creative && !state.unlockedIds.includes(abilityId)
+    ? "\u00a7eCREATIVE"
+    : tierTag;
+
+  const remaining = getCooldownRemainingTicks(player.id, abilityId);
+  const cdText = remaining > 0 ? `\u00a7c[${(remaining / 20).toFixed(1)}s]` : "\u00a7a[READY]";
+  return `${god.color}${god.name}\u00a7r [${badge}\u00a7r] \u00a7f${ability.name}\u00a7r ${cdText}`;
 }

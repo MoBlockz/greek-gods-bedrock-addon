@@ -3,17 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Greek Gods: The Big Three — Download for Minecraft Bedrock</title>
+  <title>Greek Gods: The Big Three v1.1.0 — Download for Minecraft Bedrock</title>
   <style>
     :root {
       --bg-top: #0b132b;
       --bg-bottom: #1c2541;
-      --card: rgba(15, 23, 42, 0.88);
+      --card: rgba(15, 23, 42, 0.9);
       --border: rgba(250, 204, 21, 0.35);
       --gold: #facc15;
-      --gold-dark: #ca8a04;
-      --sea: #2dd4bf;
-      --soul: #a855f7;
       --text: #f8fafc;
       --muted: #cbd5e1;
     }
@@ -70,11 +67,25 @@
     }
 
     .subtitle {
-      margin: 0 0 24px;
+      margin: 0 0 20px;
       color: var(--muted);
       font-size: 1rem;
       line-height: 1.5;
     }
+
+    .whats-new {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .whats-new strong { color: #5eead4; }
+    .whats-new ul { margin: 8px 0 0; padding-left: 18px; }
 
     .buttons {
       display: grid;
@@ -178,33 +189,42 @@
 <body>
   <main>
     <div class="card">
-      <div class="badge">Minecraft Bedrock 1.21.90+ &bull; v1.0.0</div>
+      <div class="badge">Minecraft Bedrock 1.21.90+ &bull; v1.1.0</div>
       <h1>Greek Gods: The Big Three</h1>
       <p class="subtitle">
         Tap below on your iPad to download the <strong>.mcpack</strong> files directly (no zip wrapper, no login, no ads).
       </p>
 
+      <div class="whats-new">
+        <strong>What&rsquo;s New in v1.1.0:</strong>
+        <ul>
+          <li><strong>12 custom move items</strong> (sceptre removed) with unique pixel-art icons</li>
+          <li><strong>Creative God &amp; Tier Picker</strong> inside the Oracle &amp; <code>/greek:choose</code></li>
+          <li><strong>Huge Tidal Surge</strong> — 13-block-long, 5-block-wide rolling wave with temporary water crest &amp; upgraded FX across other moves</li>
+        </ul>
+      </div>
+
       <div class="buttons">
-        <a class="btn btn-bp" href="./downloads/GreekGodsBigThree_BP.mcpack" download="GreekGodsBigThree_BP.mcpack">
+        <a class="btn btn-bp" href="./downloads/GreekGodsBigThree_v1.1.0_BP.mcpack" download="GreekGodsBigThree_v1.1.0_BP.mcpack">
           <span class="btn-label">
-            <span>Download Behavior Pack</span>
-            <span class="btn-sub">GreekGodsBigThree_BP.mcpack &bull; 28 KB</span>
+            <span>Download Behavior Pack v1.1.0</span>
+            <span class="btn-sub">GreekGodsBigThree_v1.1.0_BP.mcpack &bull; 34 KB</span>
           </span>
           <span class="btn-pill">.MCPACK</span>
         </a>
 
-        <a class="btn btn-rp" href="./downloads/GreekGodsBigThree_RP.mcpack" download="GreekGodsBigThree_RP.mcpack">
+        <a class="btn btn-rp" href="./downloads/GreekGodsBigThree_v1.1.0_RP.mcpack" download="GreekGodsBigThree_v1.1.0_RP.mcpack">
           <span class="btn-label">
-            <span>Download Resource Pack</span>
-            <span class="btn-sub">GreekGodsBigThree_RP.mcpack &bull; 12 KB</span>
+            <span>Download Resource Pack v1.1.0</span>
+            <span class="btn-sub">GreekGodsBigThree_v1.1.0_RP.mcpack &bull; 16 KB</span>
           </span>
           <span class="btn-pill">.MCPACK</span>
         </a>
 
-        <a class="btn btn-all" href="./downloads/GreekGodsBigThree.mcaddon" download="GreekGodsBigThree.mcaddon">
+        <a class="btn btn-all" href="./downloads/GreekGodsBigThree_v1.1.0.mcaddon" download="GreekGodsBigThree_v1.1.0.mcaddon">
           <span class="btn-label">
-            <span>Download Combined Pack (Both)</span>
-            <span class="btn-sub">GreekGodsBigThree.mcaddon &bull; 41 KB</span>
+            <span>Download Combined Pack v1.1.0</span>
+            <span class="btn-sub">GreekGodsBigThree_v1.1.0.mcaddon &bull; 52 KB</span>
           </span>
           <span class="btn-pill">.MCADDON</span>
         </a>
@@ -214,17 +234,17 @@
         <h2>How to install on iPad</h2>
         <ol>
           <li>Download <strong>both .mcpack files</strong> above (or just the <strong>.mcaddon</strong> file).</li>
-          <li>Open the <strong>Files</strong> app &rarr; <strong>Downloads</strong> and tap each file to import into <strong>Minecraft</strong>.</li>
-          <li>Open your world settings and enable both the <strong>Behavior Pack</strong> and <strong>Resource Pack</strong> (no experimental toggles needed).</li>
+          <li>Open the <strong>Files</strong> app &rarr; <strong>Downloads</strong> and tap each file to import into <strong>Minecraft</strong> (replaces v1.0.0 cleanly).</li>
+          <li>In your world settings, make sure <strong>v1.1.0</strong> is active for both the <strong>Behavior Pack</strong> and <strong>Resource Pack</strong> (no experimental toggles needed).</li>
         </ol>
       </section>
 
       <div class="backup">
-        <strong>Backup GitHub Release links:</strong><br>
-        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree_BP.mcpack">BP .mcpack</a>
-        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree_RP.mcpack">RP .mcpack</a>
-        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree.mcaddon">Combined .mcaddon</a>
-        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/tag/v1.0.0">Release Page</a>
+        <strong>Backup GitHub Release v1.1.0 links:</strong><br>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.1.0/GreekGodsBigThree_v1.1.0_BP.mcpack">BP .mcpack</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.1.0/GreekGodsBigThree_v1.1.0_RP.mcpack">RP .mcpack</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.1.0/GreekGodsBigThree_v1.1.0.mcaddon">Combined .mcaddon</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/tag/v1.1.0">Release Page</a>
       </div>
     </div>
   </main>

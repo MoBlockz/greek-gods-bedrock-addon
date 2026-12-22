@@ -5,8 +5,41 @@
     "greek_gods_olympus_oracle": {
       "textures": "textures/items/olympus_oracle"
     },
-    "greek_gods_divine_conduit": {
-      "textures": "textures/items/divine_conduit"
+    "greek_gods_move_zeus_small_storm": {
+      "textures": "textures/items/move_zeus_small_storm"
+    },
+    "greek_gods_move_zeus_sky_leap": {
+      "textures": "textures/items/move_zeus_sky_leap"
+    },
+    "greek_gods_move_zeus_tempest_wrath": {
+      "textures": "textures/items/move_zeus_tempest_wrath"
+    },
+    "greek_gods_move_zeus_master_bolt": {
+      "textures": "textures/items/move_zeus_master_bolt"
+    },
+    "greek_gods_move_poseidon_tidal_surge": {
+      "textures": "textures/items/move_poseidon_tidal_surge"
+    },
+    "greek_gods_move_poseidon_abyssal_dash": {
+      "textures": "textures/items/move_poseidon_abyssal_dash"
+    },
+    "greek_gods_move_poseidon_earthshaker": {
+      "textures": "textures/items/move_poseidon_earthshaker"
+    },
+    "greek_gods_move_poseidon_maelstrom": {
+      "textures": "textures/items/move_poseidon_maelstrom"
+    },
+    "greek_gods_move_hades_soul_wisp": {
+      "textures": "textures/items/move_hades_soul_wisp"
+    },
+    "greek_gods_move_hades_shadow_step": {
+      "textures": "textures/items/move_hades_shadow_step"
+    },
+    "greek_gods_move_hades_undead_legion": {
+      "textures": "textures/items/move_hades_undead_legion"
+    },
+    "greek_gods_move_hades_underworld_rift": {
+      "textures": "textures/items/move_hades_underworld_rift"
     }
   }
 }

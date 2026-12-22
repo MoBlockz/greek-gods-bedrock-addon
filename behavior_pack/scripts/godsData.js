@@ -5,7 +5,6 @@ export const FULL_CHANCE = 0.30;
 export const MASTERY_CASTS_FOR_ASCENSION = 5;
 
 export const ORACLE_ITEM_ID = "greek_gods:olympus_oracle";
-export const CONDUIT_ITEM_ID = "greek_gods:divine_conduit";
 export const SHADE_ENTITY_ID = "greek_gods:underworld_shade";
 
 export const GODS = {
@@ -77,24 +76,27 @@ export const GODS = {
 export const ABILITIES = {
   zeus_small_storm: {
     id: "zeus_small_storm",
+    itemId: "greek_gods:move_zeus_small_storm",
     godId: "zeus",
     name: "Small Storm",
     shortName: "Small Storm",
     tier: "base",
     cooldownTicks: 120,
-    description: "Unleashes a localized squall with thunder, wind knockback, and 2 lightning sparks on nearby foes."
+    description: "Summons a 3-second overhead thundercloud with rain, sparks, wind knockback, and 3 staggered bolts."
   },
   zeus_sky_leap: {
     id: "zeus_sky_leap",
+    itemId: "greek_gods:move_zeus_sky_leap",
     godId: "zeus",
     name: "Skyward Leap",
     shortName: "Sky Leap",
     tier: "base",
     cooldownTicks: 160,
-    description: "Launches you high on a cyclone updraft with Slow Falling and blasts nearby enemies away."
+    description: "Launches you high on a swirling cyclone updraft with Slow Falling and blasts nearby enemies away."
   },
   zeus_tempest_wrath: {
     id: "zeus_tempest_wrath",
+    itemId: "greek_gods:move_zeus_tempest_wrath",
     godId: "zeus",
     name: "Tempest Wrath",
     shortName: "Tempest",
@@ -104,6 +106,7 @@ export const ABILITIES = {
   },
   zeus_master_bolt: {
     id: "zeus_master_bolt",
+    itemId: "greek_gods:move_zeus_master_bolt",
     godId: "zeus",
     name: "Master Bolt",
     shortName: "Master Bolt",
@@ -114,61 +117,68 @@ export const ABILITIES = {
 
   poseidon_tidal_surge: {
     id: "poseidon_tidal_surge",
+    itemId: "greek_gods:move_poseidon_tidal_surge",
     godId: "poseidon",
     name: "Tidal Surge",
     shortName: "Tidal Surge",
     tier: "base",
     cooldownTicks: 100,
-    description: "Blasts a cone of roaring water ahead, pushing foes back and extinguishing flames on you."
+    description: "Unleashes a massive 13-block-long, 5-block-wide rolling ocean wave that sweeps and crushes foes."
   },
   poseidon_abyssal_dash: {
     id: "poseidon_abyssal_dash",
+    itemId: "greek_gods:move_poseidon_abyssal_dash",
     godId: "poseidon",
     name: "Abyssal Dash",
     shortName: "Abyss Dash",
     tier: "base",
     cooldownTicks: 140,
-    description: "Surges forward like a riptide (stronger in water or rain), battering enemies in your path."
+    description: "Surges forward in a roaring seafoam wake (stronger in water or rain), battering enemies passed."
   },
   poseidon_earthshaker: {
     id: "poseidon_earthshaker",
+    itemId: "greek_gods:move_poseidon_earthshaker",
     godId: "poseidon",
     name: "Earthshaker Slam",
     shortName: "Earthshaker",
     tier: "full",
     cooldownTicks: 280,
-    description: "Triggers a 10-block seismic quake, tossing enemies skyward with Weakness and Slowness."
+    description: "Triggers a 3-ring expanding seismic quake (10 blocks), tossing enemies skyward with Weakness & Slowness."
   },
   poseidon_maelstrom: {
     id: "poseidon_maelstrom",
+    itemId: "greek_gods:move_poseidon_maelstrom",
     godId: "poseidon",
     name: "Maelstrom Vortex",
     shortName: "Maelstrom",
     tier: "trial",
     cooldownTicks: 300,
-    description: "Conjures a 4-second swirling whirlpool at your gaze (28 blocks) that pulls and crushes foes."
+    description: "Conjures a towering 4-second waterspout vortex at your gaze (28 blocks) that pulls and crushes foes."
   },
 
   hades_soul_wisp: {
     id: "hades_soul_wisp",
+    itemId: "greek_gods:move_hades_soul_wisp",
     godId: "hades",
     name: "Soul Wisp",
     shortName: "Soul Wisp",
     tier: "base",
     cooldownTicks: 100,
-    description: "Fires a piercing soul-fire beam (24 blocks) applying Wither II, Blindness, and slight life-steal."
+    description: "Fires a thick piercing soul-fire beam (24 blocks) applying Wither II, Blindness, and life-steal."
   },
   hades_shadow_step: {
     id: "hades_shadow_step",
+    itemId: "greek_gods:move_hades_shadow_step",
     godId: "hades",
     name: "Shadow Step",
     shortName: "Shadow Step",
     tier: "base",
     cooldownTicks: 140,
-    description: "Teleports safely up to 14 blocks ahead through shadow smoke with brief Invisibility & Speed II."
+    description: "Blinks up to 14 blocks ahead leaving a trail of shadow smoke with brief Invisibility & Speed II."
   },
   hades_undead_legion: {
     id: "hades_undead_legion",
+    itemId: "greek_gods:move_hades_undead_legion",
     godId: "hades",
     name: "Legion of the Dead",
     shortName: "Legion",
@@ -178,6 +188,7 @@ export const ABILITIES = {
   },
   hades_underworld_rift: {
     id: "hades_underworld_rift",
+    itemId: "greek_gods:move_hades_underworld_rift",
     godId: "hades",
     name: "Underworld Rift",
     shortName: "Soul Rift",
@@ -186,6 +197,12 @@ export const ABILITIES = {
     description: "Opens a 5-second Tartarus fissure (26 blocks) dragging and withering foes while shielding you."
   }
 };
+
+export const ITEM_TO_ABILITY_ID = Object.fromEntries(
+  Object.values(ABILITIES).map((ability) => [ability.itemId, ability.id])
+);
+
+export const ALL_MOVE_ITEM_IDS = Object.values(ABILITIES).map((ability) => ability.itemId);
 
 export const GOD_ENTITY_TO_ID = {
   "greek_gods:zeus": "zeus",

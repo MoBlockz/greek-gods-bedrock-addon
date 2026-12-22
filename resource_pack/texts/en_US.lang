@@ -1,10 +1,24 @@
 pack.greek_gods_bp.name=Greek Gods: The Big Three BP
-pack.greek_gods_bp.description=Roll blessings from Zeus, Poseidon, and Hades. Unlock rare, full, and god-trial abilities with live god NPCs.
+pack.greek_gods_bp.description=Roll blessings from Zeus, Poseidon, and Hades, choose any god & tier in Creative, and wield dedicated move items with live god NPCs.
 pack.greek_gods_rp.name=Greek Gods: The Big Three RP
-pack.greek_gods_rp.description=Models, textures, animations, and icons for Zeus, Poseidon, Hades, and the Underworld Shade.
+pack.greek_gods_rp.description=Models, textures, animations, and 13 custom item icons for Zeus, Poseidon, Hades, and the Underworld Shade.
 
 item.greek_gods:olympus_oracle.name=Oracle of Olympus
-item.greek_gods:divine_conduit.name=Divine Conduit
+
+item.greek_gods:move_zeus_small_storm.name=Zeus: Small Storm
+item.greek_gods:move_zeus_sky_leap.name=Zeus: Skyward Leap
+item.greek_gods:move_zeus_tempest_wrath.name=Zeus: Tempest Wrath
+item.greek_gods:move_zeus_master_bolt.name=Zeus: Master Bolt
+
+item.greek_gods:move_poseidon_tidal_surge.name=Poseidon: Tidal Surge
+item.greek_gods:move_poseidon_abyssal_dash.name=Poseidon: Abyssal Dash
+item.greek_gods:move_poseidon_earthshaker.name=Poseidon: Earthshaker Slam
+item.greek_gods:move_poseidon_maelstrom.name=Poseidon: Maelstrom Vortex
+
+item.greek_gods:move_hades_soul_wisp.name=Hades: Soul Wisp
+item.greek_gods:move_hades_shadow_step.name=Hades: Shadow Step
+item.greek_gods:move_hades_undead_legion.name=Hades: Legion of the Dead
+item.greek_gods:move_hades_underworld_rift.name=Hades: Underworld Rift
 
 entity.greek_gods:zeus.name=Zeus, King of Olympus
 entity.greek_gods:poseidon.name=Poseidon, Lord of the Seas

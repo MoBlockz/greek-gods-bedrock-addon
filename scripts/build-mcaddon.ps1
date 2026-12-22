@@ -3,11 +3,15 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
+$Version = "1.1.0"
 $Root = Split-Path -Parent $PSScriptRoot
 $BpDir = Join-Path $Root "behavior_pack"
 $RpDir = Join-Path $Root "resource_pack"
 $DistDir = Join-Path $Root "dist"
-$OutFile = Join-Path $DistDir "GreekGodsBigThree.mcaddon"
+
+$OutFile = Join-Path $DistDir "GreekGodsBigThree_v$Version.mcaddon"
+$OutBpMcpack = Join-Path $DistDir "GreekGodsBigThree_v${Version}_BP.mcpack"
+$OutRpMcpack = Join-Path $DistDir "GreekGodsBigThree_v${Version}_RP.mcpack"
 
 Write-Output "=== Step 1: Generating pixel-art assets ==="
 & (Join-Path $PSScriptRoot "generate-assets.ps1")
@@ -39,9 +43,18 @@ $rpDep = $bpManifest.dependencies | Where-Object { $_.uuid -eq $rpHeaderUuid }
 if (-not $rpDep) {
     $errors.Add("BP manifest does not depend on RP header UUID $rpHeaderUuid")
 }
+if (($bpManifest.header.version -join '.') -ne $Version -or ($rpManifest.header.version -join '.') -ne $Version) {
+    $errors.Add("Manifest header versions must match $Version")
+}
+if (($rpDep.version -join '.') -ne $Version) {
+    $errors.Add("BP dependency on RP must match version $Version")
+}
 
 $itemTextureJson = Get-Content (Join-Path $RpDir "textures\item_texture.json") -Raw | ConvertFrom-Json
 $itemFiles = Get-ChildItem -Path (Join-Path $BpDir "items") -Filter "*.json"
+if ($itemFiles.Count -ne 13) {
+    $errors.Add("Expected 13 item JSON files (Oracle + 12 moves), found $($itemFiles.Count)")
+}
 foreach ($itemFile in $itemFiles) {
     $itemObj = Get-Content $itemFile.FullName -Raw | ConvertFrom-Json
     $iconKey = $itemObj."minecraft:item".components."minecraft:icon"
@@ -106,7 +119,18 @@ $expectedPngs = @{
     (Join-Path $BpDir "pack_icon.png") = @(128, 128)
     (Join-Path $RpDir "pack_icon.png") = @(128, 128)
     (Join-Path $RpDir "textures\items\olympus_oracle.png") = @(16, 16)
-    (Join-Path $RpDir "textures\items\divine_conduit.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_zeus_small_storm.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_zeus_sky_leap.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_zeus_tempest_wrath.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_zeus_master_bolt.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_poseidon_tidal_surge.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_poseidon_abyssal_dash.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_poseidon_earthshaker.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_poseidon_maelstrom.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_hades_soul_wisp.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_hades_shadow_step.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_hades_undead_legion.png") = @(16, 16)
+    (Join-Path $RpDir "textures\items\move_hades_underworld_rift.png") = @(16, 16)
     (Join-Path $RpDir "textures\entity\zeus.png") = @(64, 64)
     (Join-Path $RpDir "textures\entity\poseidon.png") = @(64, 64)
     (Join-Path $RpDir "textures\entity\hades.png") = @(64, 64)
@@ -123,6 +147,9 @@ foreach ($kv in $expectedPngs.GetEnumerator()) {
     }
     $img.Dispose()
 }
+if (Test-Path (Join-Path $RpDir "textures\items\divine_conduit.png")) {
+    $errors.Add("Old divine_conduit.png should be removed")
+}
 
 Write-Output "=== Step 5: Static JS validation ==="
 $jsFiles = Get-ChildItem -Path (Join-Path $BpDir "scripts") -Filter "*.js"
@@ -132,7 +159,9 @@ $bannedPatterns = @(
     @{ Pattern = "\.isValid\s*\("; Label = "removed V1 method .isValid()" },
     @{ Pattern = "worldInitialize"; Label = "removed V1 event worldInitialize" },
     @{ Pattern = "CustomCommandPermissionLevel"; Label = "renamed enum CustomCommandPermissionLevel" },
-    @{ Pattern = "minecraft:custom_components"; Label = "deprecated minecraft:custom_components" }
+    @{ Pattern = "minecraft:custom_components"; Label = "deprecated minecraft:custom_components" },
+    @{ Pattern = "GameMode\.creative\b"; Label = "wrong casing GameMode.creative (use GameMode.Creative)" },
+    @{ Pattern = "divine_conduit"; Label = "leftover divine_conduit reference" }
 )
 $exportMap = @{}
 foreach ($jsf in $jsFiles) {
@@ -143,17 +172,15 @@ foreach ($jsf in $jsFiles) {
     $content = [System.Text.Encoding]::UTF8.GetString($bytes)
 
     foreach ($rule in $bannedPatterns) {
-        if ($content -match $rule.Pattern) {
+        if ($content -cmatch $rule.Pattern) {
             $errors.Add("Banned pattern ($($rule.Label)) found in $($jsf.Name)")
         }
     }
 
-    # Check raw section sign in JS source
     if ($content.Contains([char]0x00A7)) {
         $errors.Add("Raw section sign character found in $($jsf.Name); use \u00a7")
     }
 
-    # Balance check for braces and parens (ignoring string literals and comments)
     $scrubbed = [regex]::Replace($content, '//[^\r\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`', '')
     $braceDelta = ([regex]::Matches($scrubbed, '\{').Count) - ([regex]::Matches($scrubbed, '\}').Count)
     $parenDelta = ([regex]::Matches($scrubbed, '\(').Count) - ([regex]::Matches($scrubbed, '\)').Count)
@@ -164,7 +191,6 @@ foreach ($jsf in $jsFiles) {
         $errors.Add("Unbalanced parens (delta=$parenDelta) in $($jsf.Name)")
     }
 
-    # Collect named exports
     $exports = New-Object System.Collections.Generic.HashSet[string]
     foreach ($m in [regex]::Matches($content, 'export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_]+)')) {
         [void]$exports.Add($m.Groups[1].Value)
@@ -172,7 +198,6 @@ foreach ($jsf in $jsFiles) {
     $exportMap[$jsf.Name] = $exports
 }
 
-# Verify relative imports resolve to real files and exported symbols
 foreach ($jsf in $jsFiles) {
     $content = [System.IO.File]::ReadAllText($jsf.FullName, [System.Text.Encoding]::UTF8)
     foreach ($m in [regex]::Matches($content, 'import\s*\{([^}]*)\}\s*from\s*"\.\/([^"]+)"')) {
@@ -201,7 +226,7 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 
-Write-Output "=== Step 6: Packaging .mcaddon and standalone .mcpack files with forward-slash ZIP paths ==="
+Write-Output "=== Step 6: Packaging v$Version .mcaddon and standalone .mcpack files ==="
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
 function Add-FolderToZip($zipArchive, [string]$folderPath, [string]$prefix) {
@@ -233,9 +258,6 @@ function Build-Archive([string]$archivePath, [array]$sources) {
     $info = Get-Item $archivePath
     Write-Output "Built: $($info.FullName) ($($info.Length) bytes)"
 }
-
-$OutBpMcpack = Join-Path $DistDir "GreekGodsBigThree_BP.mcpack"
-$OutRpMcpack = Join-Path $DistDir "GreekGodsBigThree_RP.mcpack"
 
 Build-Archive $OutFile @(
     @{ Path = $BpDir; Prefix = "GreekGods_BP" },

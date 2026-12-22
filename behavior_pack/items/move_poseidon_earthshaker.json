@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "greek_gods:move_poseidon_earthshaker",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "greek_gods_move_poseidon_earthshaker",
+      "minecraft:max_stack_size": 1,
+      "minecraft:glint": true,
+      "minecraft:display_name": {
+        "value": "item.greek_gods:move_poseidon_earthshaker.name"
+      },
+      "greek_gods:ability_item": {}
+    }
+  }
+}
