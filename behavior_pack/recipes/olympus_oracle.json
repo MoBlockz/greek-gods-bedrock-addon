@@ -1,0 +1,21 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "greek_gods:olympus_oracle"
+    },
+    "tags": ["crafting_table"],
+    "ingredients": [
+      { "item": "minecraft:gold_ingot" },
+      { "item": "minecraft:lapis_lazuli" },
+      { "item": "minecraft:feather" }
+    ],
+    "unlock": [
+      { "item": "minecraft:gold_ingot" }
+    ],
+    "result": {
+      "item": "greek_gods:olympus_oracle",
+      "count": 1
+    }
+  }
+}

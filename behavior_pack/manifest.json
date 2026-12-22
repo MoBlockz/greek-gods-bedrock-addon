@@ -1,0 +1,44 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "pack.greek_gods_bp.name",
+    "description": "pack.greek_gods_bp.description",
+    "uuid": "a1f2c3d4-7e8b-4a91-9c01-111111111001",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    {
+      "description": "Greek Gods: The Big Three behavior data",
+      "type": "data",
+      "uuid": "a1f2c3d4-7e8b-4a91-9c01-111111111002",
+      "version": [1, 0, 0]
+    },
+    {
+      "description": "Greek Gods: The Big Three scripts",
+      "type": "script",
+      "language": "javascript",
+      "uuid": "a1f2c3d4-7e8b-4a91-9c01-111111111003",
+      "version": [1, 0, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    },
+    {
+      "uuid": "b2e3d4c5-8f9a-4b02-8d02-222222222001",
+      "version": [1, 0, 0]
+    }
+  ],
+  "metadata": {
+    "authors": ["Phoebe"],
+    "product_type": "addon"
+  }
+}

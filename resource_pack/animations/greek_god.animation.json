@@ -1,0 +1,44 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.greek_gods.walk": {
+      "loop": true,
+      "bones": {
+        "left_leg": {
+          "rotation": ["math.sin(query.anim_time * 38.17) * 38.0", 0, 0]
+        },
+        "right_leg": {
+          "rotation": ["-math.sin(query.anim_time * 38.17) * 38.0", 0, 0]
+        },
+        "left_arm": {
+          "rotation": ["-math.sin(query.anim_time * 38.17) * 32.0", 0, 0]
+        },
+        "right_arm": {
+          "rotation": ["math.sin(query.anim_time * 38.17) * 32.0", 0, 0]
+        }
+      }
+    },
+    "animation.greek_gods.look": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": ["query.target_x_rotation", "query.target_y_rotation", 0]
+        }
+      }
+    },
+    "animation.greek_gods.idle": {
+      "loop": true,
+      "bones": {
+        "left_arm": {
+          "rotation": [0, 0, "math.cos(query.life_time * 90) * 3.0 + 3.0"]
+        },
+        "right_arm": {
+          "rotation": [0, 0, "-math.cos(query.life_time * 90) * 3.0 - 3.0"]
+        },
+        "body": {
+          "position": [0, "math.sin(query.life_time * 90) * 0.15", 0]
+        }
+      }
+    }
+  }
+}

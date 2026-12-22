@@ -1,0 +1,19 @@
+pack.greek_gods_bp.name=Greek Gods: The Big Three BP
+pack.greek_gods_bp.description=Roll blessings from Zeus, Poseidon, and Hades. Unlock rare, full, and god-trial abilities with live god NPCs.
+pack.greek_gods_rp.name=Greek Gods: The Big Three RP
+pack.greek_gods_rp.description=Models, textures, animations, and icons for Zeus, Poseidon, Hades, and the Underworld Shade.
+
+item.greek_gods:olympus_oracle.name=Oracle of Olympus
+item.greek_gods:divine_conduit.name=Divine Conduit
+
+entity.greek_gods:zeus.name=Zeus, King of Olympus
+entity.greek_gods:poseidon.name=Poseidon, Lord of the Seas
+entity.greek_gods:hades.name=Hades, Lord of the Underworld
+entity.greek_gods:underworld_shade.name=Underworld Shade
+
+item.spawn_egg.entity.greek_gods:zeus.name=Spawn Zeus
+item.spawn_egg.entity.greek_gods:poseidon.name=Spawn Poseidon
+item.spawn_egg.entity.greek_gods:hades.name=Spawn Hades
+item.spawn_egg.entity.greek_gods:underworld_shade.name=Spawn Underworld Shade
+
+action.interact.speak_god=Speak with God

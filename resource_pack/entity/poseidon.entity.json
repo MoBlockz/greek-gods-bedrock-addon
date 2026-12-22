@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "greek_gods:poseidon",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/poseidon"
+      },
+      "geometry": {
+        "default": "geometry.greek_gods.humanoid"
+      },
+      "animations": {
+        "walk": "animation.greek_gods.walk",
+        "look": "animation.greek_gods.look",
+        "idle": "animation.greek_gods.idle",
+        "move_controller": "controller.animation.greek_gods.move"
+      },
+      "scripts": {
+        "animate": [
+          "look",
+          "move_controller"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.greek_gods.humanoid"
+      ],
+      "spawn_egg": {
+        "base_color": "#0E7490",
+        "overlay_color": "#2DD4BF"
+      }
+    }
+  }
+}

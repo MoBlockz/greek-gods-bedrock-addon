@@ -1,0 +1,21 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "greek_gods:divine_conduit",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "greek_gods_divine_conduit",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:glint": true,
+      "minecraft:display_name": {
+        "value": "item.greek_gods:divine_conduit.name"
+      },
+      "greek_gods:conduit_use": {}
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "greek_gods:olympus_oracle",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "greek_gods_olympus_oracle",
+      "minecraft:max_stack_size": 1,
+      "minecraft:glint": true,
+      "minecraft:display_name": {
+        "value": "item.greek_gods:olympus_oracle.name"
+      },
+      "greek_gods:oracle_use": {}
+    }
+  }
+}

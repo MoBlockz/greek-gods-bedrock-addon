@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "greek_gods_rp",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "greek_gods_olympus_oracle": {
+      "textures": "textures/items/olympus_oracle"
+    },
+    "greek_gods_divine_conduit": {
+      "textures": "textures/items/divine_conduit"
+    }
+  }
+}
