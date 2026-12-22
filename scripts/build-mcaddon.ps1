@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$Version = "1.1.0"
+$Version = "1.2.0"
 $Root = Split-Path -Parent $PSScriptRoot
 $BpDir = Join-Path $Root "behavior_pack"
 $RpDir = Join-Path $Root "resource_pack"
@@ -161,7 +161,8 @@ $bannedPatterns = @(
     @{ Pattern = "CustomCommandPermissionLevel"; Label = "renamed enum CustomCommandPermissionLevel" },
     @{ Pattern = "minecraft:custom_components"; Label = "deprecated minecraft:custom_components" },
     @{ Pattern = "GameMode\.creative\b"; Label = "wrong casing GameMode.creative (use GameMode.Creative)" },
-    @{ Pattern = "divine_conduit"; Label = "leftover divine_conduit reference" }
+    @{ Pattern = "divine_conduit"; Label = "leftover divine_conduit reference" },
+    @{ Pattern = "ItemLockMode\.full"; Label = "invalid ItemLockMode.full (use ItemLockMode.inventory)" }
 )
 $exportMap = @{}
 foreach ($jsf in $jsFiles) {

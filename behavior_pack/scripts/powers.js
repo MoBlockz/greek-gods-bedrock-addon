@@ -331,9 +331,29 @@ export function tickExpiredShades(dimensions) {
   }
 }
 
+export function getPlayerXpLevel(player) {
+  try {
+    return Math.max(0, Math.floor(player.level ?? 0));
+  } catch {
+    return 0;
+  }
+}
+
+export function getLightningStats(player) {
+  const xpLevel = getPlayerXpLevel(player);
+  return {
+    xpLevel,
+    smallStormDamage: 6 + Math.round(xpLevel * 0.5),
+    masterBoltDirect: 12 + Math.round(xpLevel * 1.2),
+    masterBoltSplash: 8 + Math.round(xpLevel * 0.7),
+    tempestBoltDamage: 25 + xpLevel * 2
+  };
+}
+
 function castZeusSmallStorm(player) {
   const dim = player.dimension;
   const center = { x: player.location.x, y: player.location.y, z: player.location.z };
+  const { smallStormDamage } = getLightningStats(player);
   safePlaySound(dim, "ambient.weather.thunder", center, { volume: 1.0, pitch: 1.1 });
 
   // 3-second multi-pulse overhead thundercloud + pouring rain + sparks + 3 staggered bolts
@@ -352,7 +372,7 @@ function castZeusSmallStorm(player) {
       const targets = getHostileTargets(dim, origin, 9.0, player);
       for (const target of targets) {
         knockbackAway(target, origin, 1.5, 0.5);
-        applySafeDamage(target, 4, EntityDamageCause.lightning, player);
+        applySafeDamage(target, smallStormDamage, EntityDamageCause.lightning, player);
       }
 
       if (targets.length > 0) {
@@ -415,25 +435,61 @@ function castZeusSkyLeap(player) {
 
 function castZeusTempestWrath(player) {
   const dim = player.dimension;
-  const origin = player.location;
+  const center = { x: player.location.x, y: player.location.y, z: player.location.z };
+  const { xpLevel, tempestBoltDamage } = getLightningStats(player);
+
   try {
     dim.setWeather(WeatherType.Thunder, 2400);
   } catch {
     // Ignore weather errors outside overworld.
   }
 
+  // Grant caster full immunity (Resistance V + Fire Resistance) plus storm empowerment
+  player.addEffect("resistance", 180, { amplifier: 4, showParticles: false });
+  player.addEffect("fire_resistance", 180, { amplifier: 0, showParticles: false });
   player.addEffect("strength", 200, { amplifier: 1, showParticles: true });
   player.addEffect("speed", 200, { amplifier: 1, showParticles: true });
-  safePlaySound(dim, "ambient.weather.thunder", origin, { volume: 1.0, pitch: 0.85 });
-  spawnRingParticles(dim, origin, 6.5, "minecraft:electric_spark_particle", 30, 1.4);
 
-  const targets = getHostileTargets(dim, origin, 14, player).slice(0, 5);
-  targets.forEach((target, idx) => {
+  safePlaySound(dim, "ambient.weather.thunder", center, { volume: 1.0, pitch: 0.8 });
+  spawnRingParticles(dim, center, 8.0, "minecraft:electric_spark_particle", 32, 1.5);
+  player.sendMessage(`\u00a7e[Zeus]\u00a7r \u00a7lTempest Wrath!\u00a7r 5 lethal storm waves (${tempestBoltDamage} dmg/bolt at Lv ${xpLevel}). You are immune!`);
+
+  // 5 devastating storm waves over ~4.5 seconds hitting EVERY non-protected entity & other player within 20 blocks
+  const waveDelays = [0, 18, 36, 54, 72];
+  waveDelays.forEach((delay, waveIdx) => {
     system.runTimeout(() => {
-      if (!target.isValid) return;
-      spawnSafeLightning(dim, target.location);
-      applySafeDamage(target, 9, EntityDamageCause.lightning, player);
-    }, idx * 5);
+      if (!player.isValid) return;
+      const origin = { x: player.location.x, y: player.location.y, z: player.location.z };
+      safePlaySound(dim, "ambient.weather.thunder", origin, { volume: 1.0, pitch: 0.75 + waveIdx * 0.08 });
+      spawnRingParticles(dim, origin, 10.0, "minecraft:electric_spark_particle", 24, 1.8);
+      spawnRingParticles(dim, origin, 12.0, "minecraft:large_smoke_particle", 14, 5.5);
+
+      // Re-refresh brief immunity pulse on caster so lightning never harms them
+      player.addEffect("resistance", 60, { amplifier: 4, showParticles: false });
+      player.addEffect("fire_resistance", 60, { amplifier: 0, showParticles: false });
+
+      const targets = getHostileTargets(dim, origin, 20, player, false).slice(0, 12);
+      for (const target of targets) {
+        if (!target.isValid || target.id === player.id) continue;
+        const tLoc = target.location;
+        spawnSafeLightning(dim, tLoc);
+        spawnBeamParticles(dim, { x: tLoc.x, y: tLoc.y + 8, z: tLoc.z }, tLoc, "minecraft:electric_spark_particle", 8);
+        applySafeDamage(target, tempestBoltDamage, EntityDamageCause.lightning, player);
+        knockbackAway(target, origin, 1.2, 0.45);
+      }
+
+      // 2 ambient perimeter lightning strikes (at least 6 blocks away from caster)
+      for (let i = 0; i < 2; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 6 + Math.random() * 12;
+        const strikeLoc = {
+          x: origin.x + Math.cos(angle) * dist,
+          y: origin.y,
+          z: origin.z + Math.sin(angle) * dist
+        };
+        spawnSafeLightning(dim, strikeLoc);
+      }
+    }, delay);
   });
 }
 
@@ -441,6 +497,7 @@ function castZeusMasterBolt(player) {
   const dim = player.dimension;
   const start = player.getHeadLocation();
   const { point, entity } = getAimPoint(player, 32);
+  const { masterBoltDirect, masterBoltSplash } = getLightningStats(player);
 
   spawnBeamParticles(dim, start, point, "minecraft:electric_spark_particle", 26);
   spawnRingParticles(dim, point, 3.0, "minecraft:electric_spark_particle", 18, 0.8);
@@ -448,12 +505,12 @@ function castZeusMasterBolt(player) {
   spawnSafeLightning(dim, point);
 
   if (entity && entity.isValid) {
-    applySafeDamage(entity, 12, EntityDamageCause.lightning, player);
+    applySafeDamage(entity, masterBoltDirect, EntityDamageCause.lightning, player);
   }
   const splashTargets = getHostileTargets(dim, point, 4.8, player);
   for (const foe of splashTargets) {
     knockbackAway(foe, point, 1.4, 0.5);
-    applySafeDamage(foe, 7, EntityDamageCause.lightning, player);
+    applySafeDamage(foe, masterBoltSplash, EntityDamageCause.lightning, player);
   }
 }
 
@@ -991,5 +1048,17 @@ export function getMoveItemHudText(player, abilityId) {
 
   const remaining = getCooldownRemainingTicks(player.id, abilityId);
   const cdText = remaining > 0 ? `\u00a7c[${(remaining / 20).toFixed(1)}s]` : "\u00a7a[READY]";
-  return `${god.color}${god.name}\u00a7r [${badge}\u00a7r] \u00a7f${ability.name}\u00a7r ${cdText}`;
+
+  let xpSuffix = "";
+  if (abilityId === "zeus_small_storm" || abilityId === "zeus_tempest_wrath" || abilityId === "zeus_master_bolt") {
+    const stats = getLightningStats(player);
+    const dmg = abilityId === "zeus_small_storm"
+      ? stats.smallStormDamage
+      : abilityId === "zeus_tempest_wrath"
+        ? stats.tempestBoltDamage
+        : stats.masterBoltDirect;
+    xpSuffix = ` \u00a77| \u00a7eLv${stats.xpLevel} (${dmg} dmg)`;
+  }
+
+  return `${god.color}${god.name}\u00a7r [${badge}\u00a7r] \u00a7f${ability.name}\u00a7r ${cdText}${xpSuffix}`;
 }

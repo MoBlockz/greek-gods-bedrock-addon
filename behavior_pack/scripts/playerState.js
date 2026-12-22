@@ -1,4 +1,4 @@
-import { GameMode, ItemStack, system } from "@minecraft/server";
+import { GameMode, ItemLockMode, ItemStack, system } from "@minecraft/server";
 import {
   ABILITIES,
   ALL_MOVE_ITEM_IDS,
@@ -141,6 +141,30 @@ export function getUnlockedAbilities(state) {
   return getGodAbilities(state.godId).filter((ability) => allowed.has(ability.id));
 }
 
+export function createLockedItem(itemId) {
+  const stack = new ItemStack(itemId, 1);
+  stack.lockMode = ItemLockMode.inventory;
+  stack.keepOnDeath = true;
+  return stack;
+}
+
+export function enforceUndroppableModItems(player) {
+  const container = getContainer(player);
+  if (!container) return;
+
+  const modItemSet = new Set([ORACLE_ITEM_ID, ...ALL_MOVE_ITEM_IDS]);
+  for (let i = 0; i < container.size; i++) {
+    const stack = container.getItem(i);
+    if (!stack || !modItemSet.has(stack.typeId)) continue;
+
+    if (stack.lockMode !== ItemLockMode.inventory || !stack.keepOnDeath) {
+      stack.lockMode = ItemLockMode.inventory;
+      stack.keepOnDeath = true;
+      container.setItem(i, stack);
+    }
+  }
+}
+
 export function syncMoveItems(player, state) {
   const container = getContainer(player);
   if (!container) return false;
@@ -151,7 +175,7 @@ export function syncMoveItems(player, state) {
 
   let changed = false;
 
-  // Remove old god / locked / duplicate move items.
+  // Remove old god / locked / duplicate move items, and lock valid ones.
   const seenItemIds = new Set();
   for (let i = 0; i < container.size; i++) {
     const stack = container.getItem(i);
@@ -162,8 +186,20 @@ export function syncMoveItems(player, state) {
       changed = true;
     } else {
       seenItemIds.add(stack.typeId);
+      let dirty = false;
       if (stack.amount > 1) {
         stack.amount = 1;
+        dirty = true;
+      }
+      if (stack.lockMode !== ItemLockMode.inventory) {
+        stack.lockMode = ItemLockMode.inventory;
+        dirty = true;
+      }
+      if (!stack.keepOnDeath) {
+        stack.keepOnDeath = true;
+        dirty = true;
+      }
+      if (dirty) {
         container.setItem(i, stack);
       }
     }
@@ -172,7 +208,7 @@ export function syncMoveItems(player, state) {
   // Grant any unlocked move items not yet carried.
   for (const ability of unlockedAbilities) {
     if (seenItemIds.has(ability.itemId)) continue;
-    const leftover = container.addItem(new ItemStack(ability.itemId, 1));
+    const leftover = container.addItem(createLockedItem(ability.itemId));
     if (leftover) {
       player.dimension.spawnItem(leftover, player.location);
     }
@@ -298,12 +334,14 @@ export function giveStarterKit(player, force = false) {
 
   let gaveAny = false;
   if (!hasItemInInventory(player, ORACLE_ITEM_ID, 1)) {
-    const leftover = container.addItem(new ItemStack(ORACLE_ITEM_ID, 1));
+    const leftover = container.addItem(createLockedItem(ORACLE_ITEM_ID));
     if (leftover) {
       player.dimension.spawnItem(leftover, player.location);
     }
     gaveAny = true;
   }
+
+  enforceUndroppableModItems(player);
 
   if (syncMoveItems(player, state)) {
     gaveAny = true;

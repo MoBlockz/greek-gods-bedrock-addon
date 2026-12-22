@@ -1,5 +1,5 @@
 import { system } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import {
   GODS,
   GOD_IDS,
@@ -21,6 +21,8 @@ import {
 } from "./playerState.js";
 import {
   castNpcGodPower,
+  getLightningStats,
+  getPlayerXpLevel,
   safePlaySound,
   safeSpawnParticle,
   spawnSafeLightning
@@ -129,6 +131,45 @@ function openCreativeTierMenu(player, godId) {
   });
 }
 
+export function openCreativeXpMenu(player) {
+  if (!isCreative(player)) {
+    player.sendMessage("\u00a76[Olympus]\u00a7r Setting XP level directly is available in Creative mode only.");
+    return;
+  }
+
+  const currentLevel = Math.min(50, getPlayerXpLevel(player));
+  const form = new ModalFormData()
+    .title("\u00a7l\u00a7a[Creative] Set XP Level")
+    .slider("Choose XP Level (boosts Lightning damage)", 0, 50, {
+      valueStep: 1,
+      defaultValue: currentLevel
+    });
+
+  system.run(() => {
+    if (!player.isValid) return;
+    form.show(player).then((response) => {
+      if (response.canceled || !response.formValues) return;
+      const rawLevel = Number(response.formValues[0] ?? 0);
+      const targetLevel = Math.max(0, Math.min(50, Math.round(rawLevel)));
+
+      player.resetLevel();
+      if (targetLevel > 0) {
+        player.addLevels(targetLevel);
+      }
+
+      const stats = getLightningStats(player);
+      safePlaySound(player.dimension, "random.levelup", player.location, { volume: 1.0, pitch: 1.15 });
+      player.sendMessage(
+        `\u00a7a[Creative]\u00a7r XP Level set to \u00a7e${targetLevel}\u00a7r!\n` +
+        `\u00a77Lightning Damage:\u00a7r Small Storm \u00a7e${stats.smallStormDamage}\u00a7r | Master Bolt \u00a7e${stats.masterBoltDirect}\u00a7r | Tempest Wrath \u00a7e${stats.tempestBoltDamage}/bolt\u00a7r`
+      );
+      player.onScreenDisplay.setActionBar(`\u00a7aXP Level: \u00a7e${targetLevel} \u00a77| Lightning Boosted!`);
+    }).catch(() => {
+      // Ignore canceled/busy UI responses.
+    });
+  });
+}
+
 export function openOracleMenu(player) {
   const state = getPlayerState(player);
   const creative = isCreative(player);
@@ -169,6 +210,9 @@ export function openOracleMenu(player) {
   if (creative) {
     form.button("\u00a7e[Creative] Choose God & Tier");
     actions.push(() => openCreativeChooserMenu(player));
+
+    form.button("\u00a7a[Creative] Set XP Level (0-50)");
+    actions.push(() => openCreativeXpMenu(player));
   }
 
   form.button(state.godId ? "Reroll Divine Blessing" : "Roll Divine Blessing");

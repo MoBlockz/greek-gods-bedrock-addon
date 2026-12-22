@@ -12,6 +12,7 @@ import {
   ORACLE_ITEM_ID
 } from "./godsData.js";
 import {
+  enforceUndroppableModItems,
   giveStarterKit,
   resetPlayerState
 } from "./playerState.js";
@@ -23,6 +24,7 @@ import {
 } from "./powers.js";
 import {
   openCreativeChooserMenu,
+  openCreativeXpMenu,
   openGodNpcMenu,
   openOracleMenu,
   performRollAndAnnounce,
@@ -99,6 +101,10 @@ system.beforeEvents.startup.subscribe((initEvent) => {
     openCreativeChooserMenu(player);
   });
 
+  registerPlayerCommand("greek:xp", "Set your XP level from 0 to 50 to boost lightning (Creative mode only).", (player) => {
+    openCreativeXpMenu(player);
+  });
+
   registerPlayerCommand("greek:roll", "Rolls a random blessing from the Big Three.", (player) => {
     performRollAndAnnounce(player);
   });
@@ -146,11 +152,18 @@ world.afterEvents.entityHurt.subscribe((event) => {
 // Start autonomous God NPC AI and Shade expiry cleanup.
 startNpcBrain();
 
-// Periodic passive blessings & live ActionBar HUD for Oracle or move items.
+// Periodic passive blessings, undroppable lock enforcement & live ActionBar HUD.
+let hudLoopCount = 0;
 system.runInterval(() => {
+  hudLoopCount++;
+  const shouldEnforceLocks = hudLoopCount % 2 === 0; // every 20 ticks
+
   for (const player of world.getAllPlayers()) {
     if (!player.isValid) continue;
     applyPassiveBlessings(player);
+    if (shouldEnforceLocks) {
+      enforceUndroppableModItems(player);
+    }
 
     try {
       const equippable = player.getComponent("minecraft:equippable");

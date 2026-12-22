@@ -82,7 +82,7 @@ export const ABILITIES = {
     shortName: "Small Storm",
     tier: "base",
     cooldownTicks: 120,
-    description: "Summons a 3-second overhead thundercloud with rain, sparks, wind knockback, and 3 staggered bolts."
+    description: "Summons a 3-second overhead thundercloud with rain, sparks, and 3 bolts. Damage scales with XP level!"
   },
   zeus_sky_leap: {
     id: "zeus_sky_leap",
@@ -102,7 +102,7 @@ export const ABILITIES = {
     shortName: "Tempest",
     tier: "full",
     cooldownTicks: 320,
-    description: "Calls a thunderstorm, empowers you with Strength II & Speed II, and strikes up to 5 nearby foes."
+    description: "Calls a lethal 5-wave thunderstorm (20 blocks) that spares you and obliterates everyone else! Scales with XP level."
   },
   zeus_master_bolt: {
     id: "zeus_master_bolt",
@@ -112,7 +112,7 @@ export const ABILITIES = {
     shortName: "Master Bolt",
     tier: "trial",
     cooldownTicks: 100,
-    description: "Fires an aimed crackling lightning beam up to 32 blocks, calling down a real bolt on impact."
+    description: "Fires an aimed crackling lightning beam up to 32 blocks with massive XP-scaled bolt damage."
   },
 
   poseidon_tidal_surge: {

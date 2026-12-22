@@ -4,7 +4,7 @@
     "name": "pack.greek_gods_rp.name",
     "description": "pack.greek_gods_rp.description",
     "uuid": "b2e3d4c5-8f9a-4b02-8d02-222222222001",
-    "version": [1, 1, 0],
+    "version": [1, 2, 0],
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
@@ -12,7 +12,7 @@
       "description": "Greek Gods: The Big Three resource assets",
       "type": "resources",
       "uuid": "b2e3d4c5-8f9a-4b02-8d02-222222222002",
-      "version": [1, 1, 0]
+      "version": [1, 2, 0]
     }
   ],
   "metadata": {
