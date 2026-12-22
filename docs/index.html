@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greek Gods: The Big Three — Download for Minecraft Bedrock</title>
+  <style>
+    :root {
+      --bg-top: #0b132b;
+      --bg-bottom: #1c2541;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(250, 204, 21, 0.35);
+      --gold: #facc15;
+      --gold-dark: #ca8a04;
+      --sea: #2dd4bf;
+      --soul: #a855f7;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(250, 204, 21, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 25%, rgba(45, 212, 191, 0.14), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.18), transparent 45%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px 48px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.75rem, 5vw, 2.3rem);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .buttons {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 16px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:hover { filter: brightness(1.06); }
+
+    .btn-bp {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #0f172a;
+    }
+
+    .btn-rp {
+      background: linear-gradient(135deg, #2dd4bf, #06b6d4);
+      color: #042f2e;
+    }
+
+    .btn-all {
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      color: #ffffff;
+    }
+
+    .btn-label {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      gap: 3px;
+    }
+
+    .btn-sub {
+      font-size: 0.82rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .btn-pill {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .steps {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 20px;
+      margin-bottom: 18px;
+    }
+
+    .steps h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .steps ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.95rem;
+    }
+
+    .backup {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .backup a {
+      color: #93c5fd;
+      text-decoration: none;
+      margin-right: 12px;
+      display: inline-block;
+      margin-top: 6px;
+    }
+
+    .backup a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <div class="badge">Minecraft Bedrock 1.21.90+ &bull; v1.0.0</div>
+      <h1>Greek Gods: The Big Three</h1>
+      <p class="subtitle">
+        Tap below on your iPad to download the <strong>.mcpack</strong> files directly (no zip wrapper, no login, no ads).
+      </p>
+
+      <div class="buttons">
+        <a class="btn btn-bp" href="./downloads/GreekGodsBigThree_BP.mcpack" download="GreekGodsBigThree_BP.mcpack">
+          <span class="btn-label">
+            <span>Download Behavior Pack</span>
+            <span class="btn-sub">GreekGodsBigThree_BP.mcpack &bull; 28 KB</span>
+          </span>
+          <span class="btn-pill">.MCPACK</span>
+        </a>
+
+        <a class="btn btn-rp" href="./downloads/GreekGodsBigThree_RP.mcpack" download="GreekGodsBigThree_RP.mcpack">
+          <span class="btn-label">
+            <span>Download Resource Pack</span>
+            <span class="btn-sub">GreekGodsBigThree_RP.mcpack &bull; 12 KB</span>
+          </span>
+          <span class="btn-pill">.MCPACK</span>
+        </a>
+
+        <a class="btn btn-all" href="./downloads/GreekGodsBigThree.mcaddon" download="GreekGodsBigThree.mcaddon">
+          <span class="btn-label">
+            <span>Download Combined Pack (Both)</span>
+            <span class="btn-sub">GreekGodsBigThree.mcaddon &bull; 41 KB</span>
+          </span>
+          <span class="btn-pill">.MCADDON</span>
+        </a>
+      </div>
+
+      <section class="steps">
+        <h2>How to install on iPad</h2>
+        <ol>
+          <li>Download <strong>both .mcpack files</strong> above (or just the <strong>.mcaddon</strong> file).</li>
+          <li>Open the <strong>Files</strong> app &rarr; <strong>Downloads</strong> and tap each file to import into <strong>Minecraft</strong>.</li>
+          <li>Open your world settings and enable both the <strong>Behavior Pack</strong> and <strong>Resource Pack</strong> (no experimental toggles needed).</li>
+        </ol>
+      </section>
+
+      <div class="backup">
+        <strong>Backup GitHub Release links:</strong><br>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree_BP.mcpack">BP .mcpack</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree_RP.mcpack">RP .mcpack</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/download/v1.0.0/GreekGodsBigThree.mcaddon">Combined .mcaddon</a>
+        <a href="https://github.com/Ty-Robb/greek-gods-bedrock-addon/releases/tag/v1.0.0">Release Page</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
